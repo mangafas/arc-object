@@ -1,0 +1,18 @@
+{
+  "backings": {
+    "ctx": { "location": "~/.ctx/work.sqlite", "scope": { "sessions": "id", "events": "session_id" } },
+    "notes": { "location": "~/code/arc-core/vault/arcs" },
+    "arc-core": { "location": "~/code/arc-core" }
+  },
+  "keys": {
+    "events": { "type": "sqlite", "backing": "ctx" },
+    "provider": { "type": "sqlite", "backing": "ctx" },
+    "spread": { "type": "code" },
+    "note": { "type": "markdown", "backing": "notes" },
+    "fetchContext": { "type": "agent", "backing": "arc-core" }
+  },
+  "populations": {
+    "sessions": { "backing": "ctx", "ids": "select id from sessions where deleted_at_ms is null", "keys": ["events", "provider", "spread"] },
+    "notes": { "backing": "notes", "ids": "*.md", "keys": ["note", "fetchContext"] }
+  }
+}

@@ -1,0 +1,1 @@
+One ask, as it happened: one row `{id, arc, key, type, source, input, output, ms, bytes, status, error, variant, ask_id, at}`. The fingerprints are sha256 of the key's source, of the arc id with args, and of the output. Takes no args.

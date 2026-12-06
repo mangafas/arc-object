@@ -1,0 +1,1 @@
+A session's events counted by kind: rows of `{kind, count}`, kind being one of message, tool_call, tool_output, command_started, command_output, command_finished, file_touched, vcs_change, artifact, summary, notice. The session's event total is the sum of the counts. Takes no args.

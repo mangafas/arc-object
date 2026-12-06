@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+exec node --disable-warning=ExperimentalWarning "$(cd "$(dirname "$0")/.." && pwd)/src/cli.ts" "$@"

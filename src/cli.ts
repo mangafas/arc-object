@@ -1,0 +1,59 @@
+/**
+ * arc sync [home.json]                  load declarations, make arcs from populations
+ * arc get <arc>                         the arc: its id and the keys it lists
+ * arc ask <arc> <key> [args-json] [--source <file>]
+ *                                       the representation, then the receipt on stderr
+ */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { ask, askAsync, isBackground } from "./core/ask.ts";
+import type { Args } from "./core/runners.ts";
+import { readHomeFile, sync } from "./core/sync.ts";
+import { closeWorld, openWorld, REPO_ROOT } from "./core/world.ts";
+
+const USAGE = "usage: arc sync [home.json] | arc get <arc> | arc ask <arc> <key> [args-json] [--source <file>]";
+
+async function main(argv: string[]): Promise<number> {
+	const [command, ...rest] = argv;
+	const world = openWorld();
+	try {
+		switch (command) {
+			case "sync": {
+				const report = sync(world, readHomeFile(rest[0] ?? join(REPO_ROOT, "home.json")));
+				console.log(JSON.stringify(report, null, 2));
+				return 0;
+			}
+			case "get": {
+				const arc = rest[0] && world.home.get(rest[0]);
+				if (!arc) {
+					console.error(rest[0] ? `unknown arc: ${rest[0]}` : USAGE);
+					return 1;
+				}
+				console.log(JSON.stringify(arc));
+				return 0;
+			}
+			case "ask": {
+				const at = rest.indexOf("--source");
+				const source = at >= 0 ? readFileSync(rest[at + 1], "utf-8") : undefined;
+				const [arc, key, json] = at >= 0 ? rest.filter((_, i) => i !== at && i !== at + 1) : rest;
+				if (!arc || !key) {
+					console.error(USAGE);
+					return 1;
+				}
+				const args = (json ? JSON.parse(json) : {}) as Args;
+				const options = source === undefined ? {} : { source };
+				const answer = isBackground(world, arc, key) ? await askAsync(world, arc, key, args, options) : ask(world, arc, key, args, options);
+				if (answer.value !== null) console.log(typeof answer.value === "string" ? answer.value : JSON.stringify(answer.value, null, 2));
+				console.error(JSON.stringify(answer.receipt));
+				return answer.status === "ok" || answer.status === "empty" ? 0 : 2;
+			}
+			default:
+				console.error(USAGE);
+				return 1;
+		}
+	} finally {
+		closeWorld(world);
+	}
+}
+
+process.exitCode = await main(process.argv.slice(2));

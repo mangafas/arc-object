@@ -1,0 +1,1 @@
+select provider from sessions

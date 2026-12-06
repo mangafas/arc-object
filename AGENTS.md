@@ -33,6 +33,17 @@ you're starting cold.
 - **relationships** are one type: graph. `(from, kind, to)` links, read from
   either end by a graph key.
 
+- a **conversation is a session**: one arc, its id the conversation's Pi
+  provider session id. Every ask in it leaves a receipt linked `during` it, so
+  `asked` lists them. A fork is a new arc, linked `forkOf`.
+- the **working set** is what a conversation holds, shown in H3 (each arc with
+  its keys, plus one legend line per key). It renders by delta: the section
+  stays as first sent, a later hold arrives in `arc_hold`'s result, and the
+  section catches up after a compaction (Pi Durable's `shown` tells it).
+- the model works in **codemode**: it's offered one tool and calls `arc_hold`,
+  `arc_drop`, `arc_ask` and `arc_wait` from its script, so only what the script
+  returns lands in the window. There is no find tool.
+
 A sqlite key never sees more than its arc. The runner copies only the arc's
 rows into a fresh in-memory db and runs the query there, so no query, variant
 or not, can leave the arc. No `:arc` needed.
@@ -41,13 +52,18 @@ or not, can leave the arc. No `:arc` needed.
 
 ```
 src/core/     home, ask, runners, sources, receipts, links, find. no pi, no model
+src/harness/  Pi Durable: working set, the arc extension, openArc (codemode on)
+src/model.ts  Sol through the openai-codex subscription. don't touch the provider wiring
 keys/         one folder per key: source.* and meaning.md
 home.json     the declarations: backings and keys. authoring form, loaded by `arc sync`
 data/         the home, links, receipts, variants (ignored)
 bin/arc       CLI: sync, ask, get
 ```
 
-Tests: `npm test`. Node ≥ 22.19; `.ts` runs as is, nothing to build.
+Tests: `npm test` (faux provider, no network). One real run:
+`node src/smoke-arc.ts <session-id> <session-id>`. Node ≥ 22.19; `.ts` runs
+as is, nothing to build. The Pi packages are pinned at exactly 1.5.2; their
+README and `dist/*.d.ts` are the source of truth for their API.
 
 ## Version control: never raw git
 

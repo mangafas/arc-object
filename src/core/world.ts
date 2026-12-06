@@ -98,6 +98,7 @@ export function openWorld(options: WorldOptions = {}): World {
 			receipt: { type: "sqlite", backing: "receipts" },
 			about: { type: "graph", backing: "links" },
 			variantOf: { type: "graph", backing: "links" },
+			during: { type: "graph", backing: "links" },
 		},
 	});
 	home.transaction(() => {

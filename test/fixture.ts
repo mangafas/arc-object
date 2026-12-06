@@ -50,6 +50,9 @@ export function fixture(): Fixture {
 		write(join(keys, key, file), source);
 		if (meaning !== undefined) write(join(keys, key, "meaning.md"), meaning);
 	};
+	k("during", "source.graph", "out during", "the during key");
+	k("asked", "source.graph", "in during", "the asked key");
+	k("forkOf", "source.graph", "out forkOf", "the forkOf key");
 	for (const core of ["markdown", "receipt", "about", "variantOf"]) {
 		k(core, core === "markdown" ? "source.path" : core === "receipt" ? "source.sql" : "source.graph",
 			core === "markdown" ? "{arc}/meaning.md" : core === "receipt" ? "select id, arc, key, status, variant, ask_id from receipts" : `out ${core}`,

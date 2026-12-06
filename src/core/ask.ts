@@ -26,6 +26,8 @@ export interface AskOptions {
 	source?: string;
 	/** Caller's id for this ask. One receipt per ask id. */
 	askId?: string;
+	/** The arc of the conversation this ask happens in. The receipt is linked `during` it. */
+	during?: string;
 	/** Cancels a running agent ask. */
 	signal?: AbortSignal;
 }
@@ -118,7 +120,7 @@ function mintVariant(world: World, key: string, type: Type, backing: string | un
 	return id;
 }
 
-function finish(world: World, pending: Pending, value: Json, error?: unknown): Answer {
+function finish(world: World, pending: Pending, value: Json, error?: unknown, during?: string): Answer {
 	const { receipt } = pending;
 	if (error !== undefined) {
 		value = null;
@@ -132,17 +134,19 @@ function finish(world: World, pending: Pending, value: Json, error?: unknown): A
 	}
 	receipt.ms = Math.round((performance.now() - pending.started) * 1000) / 1000;
 	receipt.at = new Date().toISOString();
-	keep(world, receipt);
+	keep(world, receipt, during);
 	return { status: receipt.status, value, receipt };
 }
 
 /** Append the receipt and make it an arc. Every step is idempotent, so a replay after a crash finishes the job and adds nothing. */
-function keep(world: World, receipt: Receipt): void {
+function keep(world: World, receipt: Receipt, during?: string): void {
 	world.receipts.append(receipt);
+	const linkDuring = during !== undefined && world.home.has(during);
 	world.home.transaction(() => {
-		if (world.home.ensure(receipt.id)) world.home.setKeys(receipt.id, ["receipt", "about"]);
+		if (world.home.ensure(receipt.id)) world.home.setKeys(receipt.id, linkDuring ? ["receipt", "about", "during"] : ["receipt", "about"]);
 	});
 	if (world.home.has(receipt.arc)) world.links.link(receipt.id, "about", receipt.arc);
+	if (linkDuring) world.links.link(receipt.id, "during", during);
 }
 
 function emptyReceipt(arc: string, key: string, args: Args, options: AskOptions): Receipt {
@@ -179,16 +183,16 @@ export function ask(world: World, arc: string, key: string, args: Args = {}, opt
 	try {
 		pending = begin(world, arc, key, args, options);
 	} catch (error) {
-		return finish(world, { started: performance.now(), receipt: emptyReceipt(arc, key, args, options) }, null, error);
+		return finish(world, { started: performance.now(), receipt: emptyReceipt(arc, key, args, options) }, null, error, options.during);
 	}
-	if (pending.refused) return finish(world, pending, null, pending.refused);
-	if (!pending.run) return finish(world, pending, pending.value ?? null);
+	if (pending.refused) return finish(world, pending, null, pending.refused, options.during);
+	if (!pending.run) return finish(world, pending, pending.value ?? null, undefined, options.during);
 	const { type, source, backing } = pending.run;
-	if (type in ASYNC_RUNNERS) return finish(world, pending, null, new Error(`${key} is an ${type} key and has to be awaited: use askAsync`));
+	if (type in ASYNC_RUNNERS) return finish(world, pending, null, new Error(`${key} is an ${type} key and has to be awaited: use askAsync`), options.during);
 	try {
-		return finish(world, pending, RUNNERS[type as keyof typeof RUNNERS](source, arc, args, context(world, backing)));
+		return finish(world, pending, RUNNERS[type as keyof typeof RUNNERS](source, arc, args, context(world, backing)), undefined, options.during);
 	} catch (error) {
-		return finish(world, pending, null, error);
+		return finish(world, pending, null, error, options.during);
 	}
 }
 
@@ -198,16 +202,16 @@ export async function askAsync(world: World, arc: string, key: string, args: Arg
 	try {
 		pending = begin(world, arc, key, args, options);
 	} catch (error) {
-		return finish(world, { started: performance.now(), receipt: emptyReceipt(arc, key, args, options) }, null, error);
+		return finish(world, { started: performance.now(), receipt: emptyReceipt(arc, key, args, options) }, null, error, options.during);
 	}
-	if (pending.refused) return finish(world, pending, null, pending.refused);
-	if (!pending.run) return finish(world, pending, pending.value ?? null);
+	if (pending.refused) return finish(world, pending, null, pending.refused, options.during);
+	if (!pending.run) return finish(world, pending, pending.value ?? null, undefined, options.during);
 	const { type, source, backing } = pending.run;
 	try {
 		const ctx = context(world, backing, options.signal);
 		const value = type in ASYNC_RUNNERS ? await ASYNC_RUNNERS[type as keyof typeof ASYNC_RUNNERS](source, arc, args, ctx) : RUNNERS[type as keyof typeof RUNNERS](source, arc, args, ctx);
-		return finish(world, pending, value);
+		return finish(world, pending, value, undefined, options.during);
 	} catch (error) {
-		return finish(world, pending, null, error);
+		return finish(world, pending, null, error, options.during);
 	}
 }

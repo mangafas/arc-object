@@ -7,9 +7,22 @@
   },
   "scripts": {
     "test": "node --disable-warning=ExperimentalWarning --test 'test/*.test.ts'",
-    "arc": "bin/arc"
+    "arc": "bin/arc",
+    "smoke:model": "node src/smoke-model.ts"
   },
   "bin": {
     "arc": "bin/arc"
+  },
+  "dependencies": {
+    "@earendil-works/chord": "1.5.2",
+    "@earendil-works/pi-ai": "1.5.2",
+    "@earendil-works/pi-codemode": "1.5.2",
+    "@earendil-works/pi-durable": "1.5.2",
+    "@earendil-works/pi-schema": "1.5.2",
+    "proper-lockfile": "4.1.2"
+  },
+  "allowScripts": {
+    "protobufjs@7.6.6": true,
+    "@google/genai@2.21.0": true
   }
 }

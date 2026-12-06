@@ -32,7 +32,6 @@ you're starting cold.
   key's type and backing.
 - **relationships** are one type: graph. `(from, kind, to)` links, read from
   either end by a graph key.
-
 - a **conversation is a session**: one arc, its id the conversation's Pi
   provider session id. Every ask in it leaves a receipt linked `during` it, so
   `asked` lists them. A fork is a new arc, linked `forkOf`.

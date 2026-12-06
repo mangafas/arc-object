@@ -1,6 +1,7 @@
 /**
  * arc sync [home.json]                  load declarations, make arcs from populations
  * arc get <arc>                         the arc: its id and the keys it lists
+ * arc ui [port]                        a local page over the home, default port 4747
  * arc ask <arc> <key> [args-json] [--source <file>]
  *                                       the representation, then the receipt on stderr
  */
@@ -10,12 +11,18 @@ import { ask, askAsync, isBackground } from "./core/ask.ts";
 import type { Args } from "./core/runners.ts";
 import { readHomeFile, sync } from "./core/sync.ts";
 import { closeWorld, openWorld, REPO_ROOT } from "./core/world.ts";
+import { startUi } from "./ui/server.ts";
 
-const USAGE = "usage: arc sync [home.json] | arc get <arc> | arc ask <arc> <key> [args-json] [--source <file>]";
+const USAGE = "usage: arc sync [home.json] | arc ui [port] | arc get <arc> | arc ask <arc> <key> [args-json] [--source <file>]";
 
 async function main(argv: string[]): Promise<number> {
 	const [command, ...rest] = argv;
 	const world = openWorld();
+	if (command === "ui") {
+		const url = await startUi(world, rest[0] ? Number(rest[0]) : undefined);
+		console.log(`arc ui: ${url}  (ctrl-c to stop)`);
+		return new Promise<number>(() => {});
+	}
 	try {
 		switch (command) {
 			case "sync": {

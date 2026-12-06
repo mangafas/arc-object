@@ -49,6 +49,14 @@ export class Links {
 		return this.db.prepare(`select "from" as id from links where "to" = ? and kind = ? order by 1`).all(arc, kind).map((r) => r.id as string);
 	}
 
+	/** Every link touching this arc, either end. */
+	around(arc: string): { out: { kind: string; to: string }[]; in: { kind: string; from: string }[] } {
+		return {
+			out: this.db.prepare(`select kind, "to" from links where "from" = ? order by kind, "to"`).all(arc).map((r) => ({ kind: r.kind as string, to: r.to as string })),
+			in: this.db.prepare(`select kind, "from" from links where "to" = ? order by kind, "from"`).all(arc).map((r) => ({ kind: r.kind as string, from: r.from as string })),
+		};
+	}
+
 	close(): void {
 		this.db.close();
 	}

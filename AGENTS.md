@@ -56,7 +56,8 @@ src/model.ts  Sol through the openai-codex subscription. don't touch the provide
 keys/         one folder per key: source.* and meaning.md
 home.json     the declarations: backings and keys. authoring form, loaded by `arc sync`
 data/         the home, links, receipts, variants (ignored)
-bin/arc       CLI: sync, ask, get
+bin/arc       CLI: sync, ask, get, ui (a local page over the home)
+src/ui/       the page and its small server
 ```
 
 Tests: `npm test` (faux provider, no network). One real run:

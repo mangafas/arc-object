@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>arc-object</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root {
+	--bg: #f6f5f1; --panel: #ffffff; --ink: #1d1d1b; --mute: #6b6a64; --line: #e2e0d8; --soft: #efede6;
+	--markdown: #7a5af5; --sqlite: #1f7ae0; --code: #d9730d; --agent: #c2366b; --graph: #148a6b; --builtin: #55524a;
+	--ok: #148a6b; --err: #c2362f; --warn: #b7791f;
+	--mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Inter", sans-serif; color: var(--ink); background: var(--bg); }
+a { color: inherit; }
+code, .mono { font-family: var(--mono); font-size: 12.5px; }
+header { display: flex; align-items: center; gap: 16px; padding: 12px 20px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 2; }
+header h1 { font-size: 15px; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
+header h1 a { text-decoration: none; }
+header .crumb { color: var(--mute); }
+#search { margin-left: auto; width: 380px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 7px; font: inherit; background: var(--bg); }
+#results { position: absolute; right: 20px; top: 48px; width: 520px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.08); max-height: 60vh; overflow: auto; display: none; }
+#results div { padding: 8px 12px; border-bottom: 1px solid var(--soft); cursor: pointer; }
+#results div:hover { background: var(--soft); }
+
+/* the pipeline */
+#pipe { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; padding: 14px 20px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.step { position: relative; padding: 8px 12px 8px 12px; border: 1px solid var(--line); border-radius: 8px; margin-right: 22px; background: var(--bg); min-height: 74px; transition: background .25s, border-color .25s; }
+.step:not(:last-child)::after { content: "→"; position: absolute; right: -18px; top: 26px; color: var(--mute); }
+.step .label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); }
+.step .val { font-family: var(--mono); font-size: 12px; margin-top: 3px; word-break: break-all; max-height: 3.6em; overflow: hidden; }
+.step .note { font-size: 11.5px; color: var(--mute); margin-top: 2px; }
+.step.lit { background: #fff; border-color: var(--ink); }
+.step.refused { border-color: var(--err); background: #fdf3f2; }
+
+main { display: grid; grid-template-columns: 360px 1fr; min-height: calc(100vh - 170px); }
+aside { border-right: 1px solid var(--line); padding: 14px 16px 40px; overflow: auto; max-height: calc(100vh - 170px); position: sticky; top: 170px; }
+aside h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); margin: 18px 0 6px; }
+aside .item { display: block; padding: 5px 7px; border-radius: 6px; text-decoration: none; cursor: pointer; }
+aside .item:hover { background: var(--soft); }
+aside .item .sub { color: var(--mute); font-size: 12px; }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.tile { background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 6px 8px; cursor: default; }
+.tile b { display: block; font-size: 16px; font-variant-numeric: tabular-nums; }
+.tile span { font-size: 11px; color: var(--mute); }
+
+section.view { padding: 20px 28px 60px; max-width: 1100px; }
+.kind { display: inline-block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; padding: 2px 7px; border-radius: 4px; background: var(--ink); color: #fff; vertical-align: middle; }
+h2 { font-family: var(--mono); font-size: 18px; font-weight: 600; margin: 8px 0 4px; word-break: break-all; }
+.lede { color: var(--mute); margin: 0 0 18px; max-width: 760px; }
+.type { display: inline-block; font-size: 11px; font-family: var(--mono); padding: 1px 6px; border-radius: 4px; color: #fff; }
+.t-markdown { background: var(--markdown); } .t-sqlite { background: var(--sqlite); } .t-code { background: var(--code); }
+.t-agent { background: var(--agent); } .t-graph { background: var(--graph); } .t-builtin, .t-unknown { background: var(--builtin); }
+
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+.card h4 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); }
+.keyrow { display: grid; grid-template-columns: 150px 70px 1fr auto; gap: 10px; align-items: start; padding: 8px 0; border-top: 1px solid var(--soft); }
+.keyrow:first-of-type { border-top: 0; }
+.keyrow .k { font-family: var(--mono); font-weight: 600; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.keyrow .line { color: var(--mute); font-size: 13px; }
+button { font: inherit; font-size: 12.5px; padding: 4px 11px; border-radius: 6px; border: 1px solid var(--ink); background: var(--ink); color: #fff; cursor: pointer; }
+button.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+button:disabled { opacity: .5; cursor: wait; }
+.askbox { display: none; grid-column: 1 / -1; background: var(--bg); border-radius: 8px; padding: 10px; }
+.askbox.open { display: block; }
+.askbox textarea { width: 100%; font-family: var(--mono); font-size: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; background: #fff; resize: vertical; }
+.askbox label { font-size: 11.5px; color: var(--mute); display: block; margin: 6px 0 3px; }
+pre.out { background: #1d1d1b; color: #f2f1ec; padding: 12px 14px; border-radius: 8px; overflow: auto; max-height: 420px; font-size: 12px; margin: 8px 0 0; white-space: pre-wrap; word-break: break-word; }
+.receipt { font-family: var(--mono); font-size: 11.5px; color: var(--mute); margin-top: 6px; line-height: 1.6; }
+.status { font-weight: 600; } .s-ok { color: var(--ok); } .s-empty { color: var(--warn); } .s-error, .s-unlisted, .s-unknown-arc { color: var(--err); }
+.links { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.link { font-family: var(--mono); font-size: 12.5px; padding: 3px 0; }
+.link .kd { color: var(--graph); }
+.link a { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.empty { color: var(--mute); font-style: italic; }
+.rules { counter-reset: r; padding: 0; list-style: none; }
+.rules li { counter-increment: r; padding: 10px 0 10px 40px; position: relative; border-top: 1px solid var(--soft); }
+.rules li::before { content: counter(r); position: absolute; left: 0; top: 9px; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 12px; display: grid; place-items: center; }
+.rules b { font-weight: 600; }
+.try { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.try a { background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 6px 10px; text-decoration: none; cursor: pointer; font-size: 13px; }
+.try a:hover { border-color: var(--ink); }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.kv { display: grid; grid-template-columns: 110px 1fr; gap: 4px 10px; font-size: 13px; }
+.kv dt { color: var(--mute); } .kv dd { margin: 0; font-family: var(--mono); font-size: 12.5px; word-break: break-all; }
+</style>
+</head>
+<body>
+<header>
+	<h1><a href="#/">arc-object</a></h1>
+	<span class="crumb" id="crumb"></span>
+	<input id="search" placeholder="find: an id, or words about what you want (asks home → find)" autocomplete="off">
+	<div id="results"></div>
+</header>
+
+<div id="pipe">
+	<div class="step" id="p-arc"><div class="label">1 · arc</div><div class="val">—</div><div class="note">an id. must exist in the home</div></div>
+	<div class="step" id="p-key"><div class="label">2 · key it lists</div><div class="val">—</div><div class="note">the arc's list is the authority</div></div>
+	<div class="step" id="p-run"><div class="label">3 · type → runner</div><div class="val">—</div><div class="note">one runner per type</div></div>
+	<div class="step" id="p-back"><div class="label">4 · backing</div><div class="val">—</div><div class="note">where the data already lives</div></div>
+	<div class="step" id="p-rep"><div class="label">5 · representation</div><div class="val">—</div><div class="note">what the ask gives back</div></div>
+	<div class="step" id="p-rec"><div class="label">6 · receipt</div><div class="val">—</div><div class="note">every ask leaves one. it's an arc</div></div>
+</div>
+
+<main>
+	<aside id="side"></aside>
+	<section class="view" id="view"></section>
+</main>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const short = (id) => (id.length > 30 ? id.slice(0, 13) + "…" + id.slice(-8) : id);
+const typeTag = (t) => `<span class="type t-${esc(t)}">${esc(t)}</span>`;
+const arcLink = (id, label) => `<a data-arc="${esc(id)}">${esc(label ?? id)}</a>`;
+const api = async (path, init) => {
+	const r = await fetch(path, init);
+	return r.json();
+};
+let overviewData = null;
+
+document.addEventListener("click", (e) => {
+	const a = e.target.closest("[data-arc]");
+	if (a) { e.preventDefault(); location.hash = "#/arc/" + encodeURIComponent(a.dataset.arc); $("#results").style.display = "none"; }
+});
+
+const KIND_LEDE = {
+	home: "The one arc that lists <code>find</code>. Finding is an ask like any other: ask home for find.",
+	key: "A key is an arc. It declares a type (which runner runs it) and, if it reads data, a backing. Ask it for <code>source</code> to see its code, or <code>markdown</code> for its meaning.",
+	variant: "A variant: someone ran their own source in place of a key's. It became an arc with its own source, linked <code>variantOf</code> the key it proxies, with that key's type and backing.",
+	backing: "A backing is an arc that names where data already lives. Keys reach into it; nothing is copied out of it except ids.",
+	receipt: "One ask, as it happened. Every ask leaves a receipt, and the receipt is an arc: linked <code>about</code> the arc that was asked, and <code>during</code> the conversation it happened in.",
+	conversation: "A conversation is a session: one arc. <code>asked</code> lists the receipt of every ask made in it.",
+	session: "A recorded session from ctx. The home only holds its id; its keys read ctx's own database, scoped to this one session.",
+	note: "An arc with a note in arc-core's vault. Its <code>note</code> key reads the file where it lives.",
+	arc: "An arc: an id plus the keys it lists.",
+	"bare arc": "An arc with no keys. Still an arc.",
+};
+
+async function side() {
+	const d = (overviewData = await api("/api/overview"));
+	const c = d.counts;
+	const tile = (n, l) => `<div class="tile"><b>${n.toLocaleString()}</b><span>${l}</span></div>`;
+	$("#side").innerHTML = `
+		<div class="tiles">${tile(c.arcs, "arcs")}${tile(c.sessions, "sessions")}${tile(c.notes, "notes")}${tile(c.conversations, "convos")}${tile(c.receipts, "receipts")}${tile(c.keys, "keys")}${tile(c.variants, "variants")}${tile(c.backings, "backings")}</div>
+		<h3>keys · what can be asked</h3>
+		${d.keys.map((k) => `<a class="item" data-arc="${esc(k.key)}">${typeTag(k.type)} <b class="mono">${esc(k.key)}</b> <span class="sub">· ${k.listedBy.toLocaleString()} arcs</span><div class="sub">${esc(k.line)}</div></a>`).join("")}
+		<h3>backings · where data lives</h3>
+		${d.backings.map((b) => `<a class="item" data-arc="${esc(b.id)}"><b class="mono">${esc(b.id)}</b><div class="sub mono">${esc(b.location)}</div></a>`).join("")}
+		<h3>conversations</h3>
+		${d.conversations.length ? d.conversations.map((v) => `<a class="item" data-arc="${esc(v.id)}"><span class="mono">${esc(short(v.id))}</span> <span class="sub">· ${v.asks} asks</span></a>`).join("") : `<div class="empty">none yet. run <code>node src/smoke-arc.ts</code></div>`}
+		<h3>variants</h3>
+		${d.variants.length ? d.variants.map((v) => `<a class="item" data-arc="${esc(v.id)}"><span class="mono">${esc(v.id)}</span> <span class="sub">of ${esc(v.of)}</span></a>`).join("") : `<div class="empty">none yet</div>`}
+		<h3>latest asks</h3>
+		${d.receipts.map((r) => `<a class="item" data-arc="${esc(r.id)}"><span class="status s-${esc(r.status)}">${esc(r.status)}</span> <span class="mono">${esc(short(r.arc))}</span> · <b class="mono">${esc(r.key)}</b>${r.variant ? ' <span class="sub">(variant)</span>' : ""}<div class="sub">${esc(r.at.replace("T", " ").slice(0, 19))} · ${r.ms} ms</div></a>`).join("")}
+	`;
+}
+
+function landing() {
+	$("#crumb").textContent = "";
+	const d = overviewData;
+	const sess = d && d.receipts.find((r) => /^[0-9a-f]{8}-/.test(r.arc))?.arc;
+	$("#view").innerHTML = `
+		<span class="kind">the model</span>
+		<h2 style="font-family:inherit">what's going on, in seven lines</h2>
+		<p class="lede">Everything on the left is live from your home. Click anything. When you ask, the strip at the top fills in with exactly what happened.</p>
+		<div class="card"><ol class="rules">
+			<li><b>An arc is an id.</b> Nothing else is required. The home is the only place ids get made: ${d ? d.counts.arcs.toLocaleString() : "…"} of them right now.</li>
+			<li><b>An arc lists keys.</b> The list is the authority: data under an id that doesn't list the key can't be reached, and a listed key with nothing behind it is just empty.</li>
+			<li><b>One verb: <code>ask(arc, key, args?)</code>.</b> It gives back a representation. That's all the agent does, too: from inside a codemode script.</li>
+			<li><b>A key is itself an arc.</b> It declares a <i>type</i> and a <i>backing</i>. Ask it for <code>source</code> (its code) or <code>markdown</code> (its meaning).</li>
+			<li><b>A type is a language plus its one runner:</b> ${["markdown", "sqlite", "code", "agent", "graph"].map(typeTag).join(" ")}. A sqlite query only ever sees its own arc's rows: they're copied into a fresh in-memory db for each ask.</li>
+			<li><b>Every ask leaves a receipt, and the receipt is an arc.</b> Linked <code>about</code> what was asked and <code>during</code> the conversation that asked it. That's the record of what happened.</li>
+			<li><b>Run your own source and it becomes a variant:</b> an arc linked <code>variantOf</code> the key, same type and backing, still stuck to the one arc it's asked on.</li>
+		</ol></div>
+		<div class="card"><h4>try</h4><div class="try">
+			${sess ? `<a data-arc="${esc(sess)}">a session → ask it for events</a>` : ""}
+			<a data-arc="events">the <code>events</code> key → its source and meaning</a>
+			<a data-arc="ctx">the <code>ctx</code> backing</a>
+			<a data-arc="home">home → find</a>
+			${d && d.conversations[0] ? `<a data-arc="${esc(d.conversations[0].id)}">a conversation → what it asked</a>` : ""}
+			${d && d.receipts[0] ? `<a data-arc="${esc(d.receipts[0].id)}">the latest receipt</a>` : ""}
+		</div></div>`;
+}
+
+function setStep(id, val, note, cls = "lit") {
+	const el = $("#" + id);
+	el.className = "step " + cls;
+	$(".val", el).innerHTML = val;
+	if (note !== undefined) $(".note", el).innerHTML = note;
+}
+
+function lightPipe(arc, key, info, answer) {
+	const r = answer.receipt;
+	const refused = r.status === "unknown-arc" || r.status === "unlisted";
+	setStep("p-arc", esc(short(arc)), r.status === "unknown-arc" ? "not in the home: refused" : "found in the home", r.status === "unknown-arc" ? "refused" : "lit");
+	setStep("p-key", esc(key) + (r.variant ? ` <span style="color:var(--code)">→ ${esc(r.variant)}</span>` : ""), r.status === "unlisted" ? "not on the arc's list: refused" : r.variant ? "your source ran as a variant" : "on the arc's list", r.status === "unlisted" ? "refused" : refused ? "step" : "lit");
+	if (refused) {
+		for (const s of ["p-run", "p-back", "p-rep"]) setStep(s, "—", "nothing ran", "step");
+	} else {
+		setStep("p-run", typeTag(r.type), r.type === "builtin" ? "built in: no runner" : `the ${esc(r.type)} runner`);
+		setStep("p-back", esc(info?.backing ?? "none"), info?.backing ? "read only" : "this key reads no data");
+		const v = answer.value;
+		const preview = v === null ? "null" : typeof v === "string" ? v.slice(0, 80) : JSON.stringify(v).slice(0, 80);
+		setStep("p-rep", esc(preview), `${r.bytes.toLocaleString()} bytes · <span class="status s-${esc(r.status)}">${esc(r.status)}</span>`, r.status === "error" ? "refused" : "lit");
+	}
+	setStep("p-rec", arcLink(r.id, short(r.id)), `${r.ms} ms · ${r.status}`);
+}
+
+async function arcPage(id) {
+	const a = await api("/api/arc/" + encodeURIComponent(id));
+	$("#crumb").textContent = "";
+	if (a.error) { $("#view").innerHTML = `<h2>${esc(id)}</h2><p class="lede">unknown arc: not in the home.</p>`; return; }
+	const linksOut = a.links.out.map((l) => `<div class="link"><span class="kd">${esc(l.kind)}</span> → ${arcLink(l.to, short(l.to))}</div>`).join("") || `<div class="empty">none</div>`;
+	const linksIn = a.links.in.slice(0, 60).map((l) => `<div class="link">${arcLink(l.from, short(l.from))} <span class="kd">${esc(l.kind)}</span> →</div>`).join("") + (a.links.in.length > 60 ? `<div class="empty">+ ${a.links.in.length - 60} more</div>` : "") || `<div class="empty">none</div>`;
+
+	let declared = "";
+	if (a.asKey) {
+		declared = `<div class="card"><h4>as a key, it declares</h4><dl class="kv">
+			<dt>type</dt><dd>${typeTag(a.asKey.type)}</dd>
+			<dt>backing</dt><dd>${a.asKey.backing ? arcLink(a.asKey.backing) : "none"}</dd>
+			<dt>listed by</dt><dd>${a.asKey.listedCount.toLocaleString()} arcs${a.asKey.listedBy.length ? ": " + a.asKey.listedBy.slice(0, 6).map((x) => arcLink(x, short(x))).join(", ") + (a.asKey.listedCount > 6 ? ", …" : "") : ""}</dd>
+		</dl></div>`;
+	}
+	if (a.asBacking) {
+		declared = `<div class="card"><h4>as a backing, it declares</h4><dl class="kv">
+			<dt>location</dt><dd>${esc(a.asBacking.location)}</dd>
+			<dt>resolves to</dt><dd>${esc(a.asBacking.resolved)}</dd>
+			<dt>scope</dt><dd>${a.asBacking.scope ? Object.entries(a.asBacking.scope).map(([t, c]) => `${esc(t)}.${esc(c)} = the arc's id`).join("<br>") : "none (not sqlite)"}</dd>
+			<dt>keys on it</dt><dd>${(overviewData?.backings.find((b) => b.id === a.id)?.keys ?? []).map((k) => arcLink(k)).join(", ") || "none"}</dd>
+		</dl></div>`;
+	}
+	if (a.receipt) {
+		const r = a.receipt;
+		declared += `<div class="card"><h4>the ask it records</h4><dl class="kv">
+			<dt>arc</dt><dd>${arcLink(r.arc, short(r.arc))}</dd><dt>key</dt><dd>${arcLink(r.key)}</dd>
+			<dt>type</dt><dd>${r.type ? typeTag(r.type) : "—"}</dd><dt>status</dt><dd class="status s-${esc(r.status)}">${esc(r.status)}${r.error ? ": " + esc(r.error) : ""}</dd>
+			${r.variant ? `<dt>variant</dt><dd>${arcLink(r.variant)}</dd>` : ""}
+			<dt>source fp</dt><dd>${esc(r.source ?? "—")}</dd><dt>input fp</dt><dd>${esc(r.input)}</dd><dt>output fp</dt><dd>${esc(r.output ?? "—")}</dd>
+			<dt>size · time</dt><dd>${r.bytes} bytes · ${r.ms} ms</dd><dt>ask id</dt><dd>${esc(r.askId ?? "— (asked outside a conversation)")}</dd><dt>at</dt><dd>${esc(r.at)}</dd>
+		</dl></div>`;
+	}
+
+	const rows = a.keys.map((k, i) => `
+		<div class="keyrow">
+			<span class="k" data-arc="${esc(k.key)}" title="open the key: it's an arc too">${esc(k.key)}</span>
+			<span>${typeTag(k.type)}</span>
+			<span class="line">${esc(k.line) || '<span class="empty">no meaning written</span>'}</span>
+			<span><button data-ask="${i}">ask</button> <button class="ghost" data-more="${i}">args / source</button></span>
+			<div class="askbox" id="box-${i}">
+				<label>args (JSON)</label><textarea rows="2" id="args-${i}">${k.key === "find" ? '{"query": "how many events"}' : k.key === "spread" ? '{"values": [1, 2, 3, 4]}' : k.key === "fetchContext" ? '{"question": "what is this?"}' : "{}"}</textarea>
+				${k.type !== "builtin" ? `<label>your own source instead of the key's (makes a variant; leave empty for the key's own)</label><textarea rows="4" id="src-${i}" placeholder="e.g. select count(*) as n from events"></textarea>` : ""}
+				${k.type === "agent" ? `<div class="receipt">agent key: this starts a real pi run and can take minutes.</div>` : ""}
+			</div>
+			<div style="grid-column:1/-1" id="out-${i}"></div>
+		</div>`).join("");
+
+	$("#view").innerHTML = `
+		<span class="kind">${esc(a.kind)}</span>
+		<h2>${esc(a.id)}</h2>
+		<p class="lede">${KIND_LEDE[a.kind] ?? ""}</p>
+		<div class="card"><h4>lists ${a.keys.length} key${a.keys.length === 1 ? "" : "s"} · ask it for any of them</h4>
+			${rows || '<div class="empty">nothing listed. asking it for anything is refused.</div>'}
+		</div>
+		${declared}
+		<div class="card"><h4>links · graph type, read from either end</h4><div class="links">
+			<div><div class="receipt" style="margin:0 0 4px">from this arc</div>${linksOut}</div>
+			<div><div class="receipt" style="margin:0 0 4px">to this arc</div>${linksIn}</div>
+		</div></div>
+		<p class="receipt">asked about ${a.asksAbout} time${a.asksAbout === 1 ? "" : "s"} · ${arcLink("home", "home → find {about}")} lists them</p>`;
+
+	$("#view").querySelectorAll("[data-more]").forEach((b) => (b.onclick = () => $("#box-" + b.dataset.more).classList.toggle("open")));
+	$("#view").querySelectorAll("[data-ask]").forEach((b) => (b.onclick = async () => {
+		const i = b.dataset.ask, k = a.keys[i];
+		let args = {};
+		try { args = JSON.parse($("#args-" + i).value || "{}"); } catch { $("#out-" + i).innerHTML = `<div class="receipt s-error">args aren't valid JSON</div>`; return; }
+		const source = $("#src-" + i)?.value.trim() || undefined;
+		b.disabled = true; b.textContent = "asking…";
+		const answer = await api("/api/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ arc: a.id, key: k.key, args, source }) });
+		b.disabled = false; b.textContent = "ask";
+		if (answer.error) { $("#out-" + i).innerHTML = `<div class="receipt s-error">${esc(answer.error)}</div>`; return; }
+		lightPipe(a.id, k.key, k, answer);
+		const v = answer.value;
+		const r = answer.receipt;
+		$("#out-" + i).innerHTML = `
+			<pre class="out">${esc(v === null ? "null" : typeof v === "string" ? v : JSON.stringify(v, null, 2))}</pre>
+			<div class="receipt"><span class="status s-${esc(r.status)}">${esc(r.status)}</span>${r.error ? " · " + esc(r.error) : ""} · ${r.bytes} bytes · ${r.ms} ms · receipt ${arcLink(r.id)}${r.variant ? " · ran as variant " + arcLink(r.variant) : ""}</div>`;
+		side();
+	}));
+}
+
+let timer;
+$("#search").addEventListener("input", (e) => {
+	clearTimeout(timer);
+	const q = e.target.value.trim();
+	if (!q) { $("#results").style.display = "none"; return; }
+	timer = setTimeout(async () => {
+		const answer = await api("/api/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ arc: "home", key: "find", args: { query: q, limit: 15 } }) });
+		lightPipe("home", "find", { backing: null }, answer);
+		const hits = Array.isArray(answer.value) ? answer.value : [];
+		$("#results").innerHTML = hits.length
+			? hits.map((h) => `<div data-arc="${esc(h.id)}"><span class="mono">${esc(h.id)}</span> <span class="receipt">· by ${esc(h.match)}</span>${h.line ? `<div class="receipt" style="margin:2px 0 0">${esc(h.line)}</div>` : ""}</div>`).join("")
+			: `<div class="empty" style="cursor:default">nothing found</div>`;
+		$("#results").style.display = "block";
+		side();
+	}, 250);
+});
+document.addEventListener("click", (e) => { if (!e.target.closest("#results, #search")) $("#results").style.display = "none"; });
+
+async function route() {
+	if (!overviewData) await side();
+	const m = location.hash.match(/^#\/arc\/(.+)$/);
+	if (m) await arcPage(decodeURIComponent(m[1]));
+	else landing();
+	window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>

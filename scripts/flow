@@ -1,0 +1,789 @@
+#!/usr/bin/env bash
+# flow — agent-friendly git workflow for the arc-object repo.
+#
+# Agents (Claude Code, Codex, pi, opencode) call this instead of raw git.
+# Model: work lands on auto-named agent/* branches via checkpoints; a land
+# squash-merges the branch into main. Humans never have to type git.
+#
+#   flow checkpoint [-m msg]   commit everything (auto-branches off main first)
+#   flow start [slug]          explicitly start an agent branch off main
+#   flow land [-m msg] [--force] squash-merge current agent branch into main
+#   flow status                where am I / what is unlanded, incl. branch age
+#   flow triage [--stale N]    summarize stale branches/worktrees vs main
+#   flow sync                  push main + current branch to origin
+#   flow undo                  soft-undo the last flow checkpoint
+#   flow task start <name> --harness <name> --owns <path> [--depends <task>]
+#   flow task list|status|complete|integrate|cleanup|abandon|recover ...
+#
+# Env: FLOW_AGENT=claude-code|codex|pi|...  tags commits with their author.
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$REPO_ROOT"
+
+MAIN=main
+AGENT="${FLOW_AGENT:-agent}"
+QUIET=0
+COMMON_GIT_DIR="$(cd "$(git rev-parse --git-common-dir)" && pwd)"
+COORD_DIR="$COMMON_GIT_DIR/flow"
+TASKS_DIR="$COORD_DIR/tasks"
+CURRENT_ROOT="$(git rev-parse --show-toplevel)"
+WORKTREES_DIR="${FLOW_WORKTREES_DIR:-$(cd "$COMMON_GIT_DIR/.." && pwd)/.flow-worktrees}"
+case "$WORKTREES_DIR" in /*) ;; *) WORKTREES_DIR="$CURRENT_ROOT/${WORKTREES_DIR#./}" ;; esac
+
+# Runtime artifacts are useful history, but they are high-churn generated data.
+# Keep them out of code checkpoints by auto-committing them first as data-only
+# checkpoints whenever a checkpoint contains both runtime files and code.
+RUNTIME_PREFIXES=(
+  "data/"
+)
+
+log() { [ "$QUIET" -eq 1 ] || echo "flow: $*"; }
+die() { echo "flow: error: $*" >&2; exit 1; }
+
+ensure_coord_dirs() { mkdir -p "$TASKS_DIR" "$WORKTREES_DIR"; }
+
+acquire_lock() {
+  local name="$1" dir
+  dir="$COORD_DIR/$name.lock"
+  ensure_coord_dirs
+  if ! mkdir "$dir" 2>/dev/null; then
+    local owner="unknown"
+    [ -f "$dir/owner" ] && owner="$(cat "$dir/owner")"
+    die "$name is locked ($owner); wait for the other flow process or remove a stale lock after inspection: $dir"
+  fi
+  printf 'pid=%s agent=%s cwd=%s\n' "$$" "$AGENT" "$CURRENT_ROOT" > "$dir/owner"
+  HELD_LOCK="$dir"
+  trap 'release_lock' EXIT INT TERM
+}
+
+release_lock() {
+  if [ -n "${HELD_LOCK:-}" ]; then
+    rm -rf "$HELD_LOCK"
+    HELD_LOCK=""
+  fi
+}
+
+task_dir() { printf '%s/%s\n' "$TASKS_DIR" "$1"; }
+task_meta() { printf '%s/meta\n' "$(task_dir "$1")"; }
+task_exists() { [ -f "$(task_meta "$1")" ]; }
+
+meta_get() {
+  local task="$1" key="$2"
+  awk -F '\t' -v key="$key" '$1 == key { sub(/^[^\t]*\t/, ""); print; exit }' "$(task_meta "$task")"
+}
+
+meta_set() {
+  local task="$1" key="$2" value="$3" meta tmp
+  meta="$(task_meta "$task")"; tmp="$meta.tmp.$$"
+  awk -F '\t' -v key="$key" '$1 != key' "$meta" > "$tmp"
+  printf '%s\t%s\n' "$key" "$value" >> "$tmp"
+  mv "$tmp" "$meta"
+}
+
+validate_task_name() {
+  case "$1" in
+    ""|.|..|*[!a-zA-Z0-9._-]*) die "task name must contain only letters, numbers, '.', '_' or '-' and cannot be '.' or '..'" ;;
+  esac
+}
+
+validate_scalar() {
+  local label="$1" value="$2"
+  [ -n "$value" ] || die "$label cannot be empty"
+  case "$value" in *[$'\t\n']*) die "$label cannot contain tabs or newlines" ;; esac
+}
+
+normalize_owned_path() {
+  local p="${1#./}"
+  p="${p%/}"
+  [ -n "$p" ] || die "owned path cannot be the repository root"
+  case "$p" in
+    /*|../*|*/../*|*/..|.|.git|.git/*|*[$'\t\n']*) die "owned path must be a clean repository-relative path outside .git: '$1'" ;;
+  esac
+  printf '%s\n' "$p"
+}
+
+path_is_within() {
+  local path="${1%/}" scope="${2%/}"
+  [ "$path" = "$scope" ] || [[ "$path" == "$scope/"* ]]
+}
+
+scopes_overlap() {
+  path_is_within "$1" "$2" || path_is_within "$2" "$1"
+}
+
+task_for_current_worktree() {
+  local meta task wt
+  [ -d "$TASKS_DIR" ] || return 1
+  for meta in "$TASKS_DIR"/*/meta; do
+    [ -f "$meta" ] || continue
+    task="$(basename "$(dirname "$meta")")"
+    wt="$(meta_get "$task" worktree)"
+    if [ "$wt" = "$CURRENT_ROOT" ]; then
+      printf '%s\n' "$task"
+      return 0
+    fi
+  done
+  return 1
+}
+
+task_status_value() { meta_get "$1" status; }
+
+task_is_active() {
+  case "$(task_status_value "$1")" in active|ready) return 0 ;; *) return 1 ;; esac
+}
+
+active_task_count() {
+  local meta task n=0
+  [ -d "$TASKS_DIR" ] || { echo 0; return; }
+  for meta in "$TASKS_DIR"/*/meta; do
+    [ -f "$meta" ] || continue
+    task="$(basename "$(dirname "$meta")")"
+    task_is_active "$task" && n=$((n+1))
+  done
+  echo "$n"
+}
+
+main_worktree() {
+  local wt="" line
+  while IFS= read -r line; do
+    case "$line" in
+      worktree\ *) wt="${line#worktree }" ;;
+      "branch refs/heads/$MAIN") printf '%s\n' "$wt"; return 0 ;;
+    esac
+  done < <(git worktree list --porcelain)
+  return 1
+}
+
+branch() { git symbolic-ref --short HEAD 2>/dev/null || echo DETACHED; }
+dirty() { [ -n "$(git status --porcelain)" ]; }
+have_remote() { git remote get-url origin >/dev/null 2>&1; }
+
+push_bg() {
+  have_remote || return 0
+  ( git push -u origin "$1" --quiet >/dev/null 2>&1 || true ) &
+}
+
+is_runtime_path() {
+  local p="$1"
+  case "$p" in
+    vault/ledger/*|vault/media/*|data/market/*|data/exports/*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+status_path_from_line() {
+  local line="$1" p
+  p="${line:3}"
+  # Rename/copy porcelain lines are "old -> new"; classify by the new path.
+  case "$p" in *" -> "*) p="${p##* -> }" ;; esac
+  printf '%s\n' "$p"
+}
+
+count_dirty_matching() {
+  local want_runtime="$1" n=0 p
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    p="$(status_path_from_line "$line")"
+    if is_runtime_path "$p"; then
+      [ "$want_runtime" = runtime ] && n=$((n+1))
+    else
+      [ "$want_runtime" = other ] && n=$((n+1))
+    fi
+  done < <(git status --porcelain)
+  echo "$n"
+}
+
+stage_runtime_paths() {
+  local p
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    p="$(status_path_from_line "$line")"
+    if is_runtime_path "$p"; then
+      git add -A -- "$p"
+    fi
+  done < <(git status --porcelain)
+}
+
+# Slug from the top-level dirs touched, e.g. "frontend-vault"
+gen_slug() {
+  git status --porcelain | awk '{print $NF}' | cut -d/ -f1 |
+    tr 'A-Z' 'a-z' | sed 's/^\.//; s/\.[a-z]*$//' | grep -v '^$' |
+    sort -u | head -3 | paste -sd- - | tr -cd 'a-z0-9.-' | cut -c1-40
+}
+
+unique_branch() {
+  local name="$1" base="$1" i=2
+  while git show-ref --verify --quiet "refs/heads/$name"; do
+    name="${base}-${i}"; i=$((i+1))
+  done
+  echo "$name"
+}
+
+# If we're sitting on main, move work onto a fresh agent branch.
+ensure_agent_branch() {
+  case "$(branch)" in
+    "$MAIN"|master)
+      local slug="${1:-$(gen_slug)}"
+      [ -n "$slug" ] || slug=work
+      local name
+      name=$(unique_branch "agent/$(date +%Y-%m-%d)-${slug}")
+      git switch -c "$name" >/dev/null 2>&1
+      log "branched $name"
+      ;;
+  esac
+}
+
+merge_base() { git merge-base "$MAIN" "$1"; }
+base_behind_main() {
+  local b="$1" base
+  base=$(merge_base "$b")
+  git rev-list --count "$base..$MAIN"
+}
+branch_age() { git log -1 --format=%cr "$1" 2>/dev/null || echo unknown; }
+branch_updated() { git log -1 --format=%ci "$1" 2>/dev/null | cut -d' ' -f1 || echo unknown; }
+
+branch_refs_for_triage() {
+  git for-each-ref --format='%(refname:short)' refs/heads 2>/dev/null \
+    | grep -E '^(agent/|worktree-)' \
+    | sort -u \
+    || true
+}
+
+count_runtime_paths_in_diff() {
+  local b="$1" n=0 p
+  while IFS= read -r p; do
+    [ -n "$p" ] || continue
+    if is_runtime_path "$p"; then
+      n=$((n+1))
+    fi
+  done < <(git diff --name-only "$MAIN..$b")
+  echo "$n"
+}
+
+unowned_deletions_count() {
+  # Files that are deleted in the branch-vs-main final diff but were not touched
+  # by the branch relative to its merge-base. These are classic stale-base
+  # review hazards: they usually mean "main added this after the branch forked".
+  local b="$1" base
+  base=$(merge_base "$b")
+  comm -23 \
+    <(git diff --name-only --diff-filter=D "$MAIN..$b" | sort) \
+    <(git diff --name-only "$base..$b" | sort) \
+    | wc -l | tr -d ' '
+}
+
+numstat_totals() {
+  local b="$1" ins=0 del=0 a d _
+  while IFS=$'\t' read -r a d _; do
+    [[ "$a" =~ ^[0-9]+$ ]] || a=0
+    [[ "$d" =~ ^[0-9]+$ ]] || d=0
+    ins=$((ins+a)); del=$((del+d))
+  done < <(git diff --numstat "$MAIN..$b")
+  echo "$ins $del"
+}
+
+cmd_start() {
+  local slug="${1:-}"
+  [ -n "$slug" ] || die "usage: flow start <slug>"
+  [ "$(active_task_count)" -eq 0 ] || die "legacy start refused while worker tasks are active; use 'flow task start'"
+  if [ "$(branch)" != "$MAIN" ] && ! dirty; then
+    git switch "$MAIN" >/dev/null 2>&1
+  fi
+  local name
+  name=$(unique_branch "agent/$(date +%Y-%m-%d)-${slug}")
+  git switch -c "$name" >/dev/null 2>&1
+  log "on $name"
+}
+
+commit_staged() {
+  local msg="$1"
+  if git diff --cached --quiet; then
+    return 1
+  fi
+  git commit --quiet -m "$msg"
+  log "committed on $(branch): $msg"
+  return 0
+}
+
+cmd_checkpoint() {
+  local msg="" task_only=0 task=""
+  local only_paths=()
+  while [ $# -gt 0 ]; do case "$1" in
+    -m) msg="$2"; shift 2 ;;
+    --only) only_paths+=("$2"); shift 2 ;;
+    --task-only) task_only=1; shift ;;
+    -q|--quiet) QUIET=1; shift ;;
+    *) shift ;;
+  esac; done
+
+  if ! dirty; then log "clean — nothing to checkpoint"; return 0; fi
+  task="$(task_for_current_worktree 2>/dev/null || true)"
+  if [ -n "$task" ]; then
+    local expected_branch status p scope ok bad="" owned=()
+    expected_branch="$(meta_get "$task" branch)"
+    status="$(task_status_value "$task")"
+    [ "$(branch)" = "$expected_branch" ] || die "task '$task' expects branch '$expected_branch', found '$(branch)'"
+    [ "$status" = active ] || die "task '$task' is $status; recover it before checkpointing"
+    while IFS= read -r scope; do [ -n "$scope" ] && owned+=("$scope"); done < "$(task_dir "$task")/owned_paths"
+
+    while IFS= read -r -d '' p; do
+      ok=0
+      for scope in "${owned[@]}"; do path_is_within "$p" "$scope" && { ok=1; break; }; done
+      [ "$ok" -eq 1 ] || bad="${bad}${bad:+, }$p"
+    done < <({ git diff --name-only -z --no-renames; git diff --cached --name-only -z --no-renames; git ls-files --others --exclude-standard -z; })
+    [ -z "$bad" ] || die "task '$task' has out-of-scope changes: $bad (owned: $(paste -sd, "$(task_dir "$task")/owned_paths"))"
+
+    if [ -n "${FLOW_AGENT:-}" ] && [ "$FLOW_AGENT" != "$(meta_get "$task" harness)" ]; then
+      log "warning: task '$task' was assigned to $(meta_get "$task" harness), checkpointed by $FLOW_AGENT"
+    fi
+    [ "${#only_paths[@]}" -eq 0 ] || die "--only is unnecessary in a task worktree; checkpoint uses registered ownership"
+    [ -n "$msg" ] || msg="checkpoint(${AGENT}): task $task"
+    git add -A -- "${owned[@]}"
+    commit_staged "$msg" || log "owned paths had no staged changes"
+    push_bg "$(branch)"
+    return 0
+  fi
+
+  [ "$task_only" -eq 0 ] || { log "not a task worktree — hook checkpoint skipped"; return 0; }
+  if [ "$(active_task_count)" -gt 0 ]; then
+    die "unsafe legacy checkpoint refused while worker tasks are active; work inside a registered task worktree"
+  fi
+  if [ "${#only_paths[@]}" -gt 0 ]; then
+    ensure_agent_branch "$(printf '%s\n' "${only_paths[@]}" | cut -d/ -f1 | sort -u | head -3 | paste -sd- - | tr -cd 'a-zA-Z0-9.-' | tr 'A-Z' 'a-z')"
+    [ -n "$msg" ] || msg="checkpoint(${AGENT}): selected path(s)"
+    git add -A -- "${only_paths[@]}"
+    commit_staged "$msg" || log "selected path(s) had no staged changes"
+    push_bg "$(branch)"
+    return 0
+  fi
+  ensure_agent_branch
+
+  local total runtime_n other_n code_msg data_msg
+  total=$(git status --porcelain | wc -l | tr -d ' ')
+  runtime_n=$(count_dirty_matching runtime)
+  other_n=$(count_dirty_matching other)
+
+  if [ "$runtime_n" -gt 0 ] && [ "$other_n" -gt 0 ]; then
+    stage_runtime_paths
+    data_msg="data: checkpoint(${AGENT}): ${runtime_n} runtime file(s)"
+    commit_staged "$data_msg" || true
+    code_msg="$msg"
+    [ -n "$code_msg" ] || code_msg="checkpoint(${AGENT}): ${other_n} file(s) in $(gen_slug)"
+    git add -A
+    commit_staged "$code_msg" || true
+    push_bg "$(branch)"
+    return 0
+  fi
+
+  [ -n "$msg" ] || {
+    if [ "$runtime_n" -gt 0 ]; then
+      msg="data: checkpoint(${AGENT}): ${runtime_n} runtime file(s)"
+    else
+      msg="checkpoint(${AGENT}): ${total} file(s) in $(gen_slug)"
+    fi
+  }
+  git add -A
+  git commit --quiet -m "$msg" || { log "commit failed"; return 0; }
+  log "committed on $(branch): $msg"
+  push_bg "$(branch)"
+}
+
+land_safety_check() {
+  local b="$1" force="$2" behind unowned totals ins del deleted_count
+  behind=$(base_behind_main "$b")
+  unowned=$(unowned_deletions_count "$b")
+  deleted_count=$(git diff --name-only --diff-filter=D "$MAIN..$b" | wc -l | tr -d ' ')
+  totals=$(numstat_totals "$b")
+  ins=${totals%% *}; del=${totals##* }
+
+  if [ "$behind" -gt 0 ]; then
+    log "warning: $b forked $behind landed commit(s) behind $MAIN; run 'flow triage' if unsure"
+  fi
+
+  if [ "$force" -eq 0 ] && { [ "$unowned" -gt 0 ] || { [ "$deleted_count" -gt 0 ] && [ "$del" -gt $((ins * 2 + 50)) ]; }; }; then
+    echo "flow: hard warning: landing $b looks deletion-heavy vs $MAIN" >&2
+    echo "flow:   inserted=$ins deleted=$del deleted_files=$deleted_count unowned_deletions=$unowned" >&2
+    echo "flow:   This often means a stale branch is being compared/landed after main added files." >&2
+    echo "flow:   Review with: FLOW_AGENT=$AGENT scripts/flow triage" >&2
+    echo "flow:   If intentional, rerun land with --force." >&2
+    exit 1
+  fi
+}
+
+cmd_land() {
+  local msg="" force=0
+  while [ $# -gt 0 ]; do case "$1" in
+    -m) msg="$2"; shift 2 ;;
+    --force) force=1; shift ;;
+    *) shift ;;
+  esac; done
+
+  dirty && cmd_checkpoint
+  local b
+  b=$(branch)
+  [ "$b" != "$MAIN" ] || { log "already on $MAIN — nothing to land"; return 0; }
+  local worker_task
+  worker_task="$(task_for_current_worktree 2>/dev/null || true)"
+  [ -z "$worker_task" ] || die "task worker '$worker_task' must use 'flow task complete'; only the orchestrator integrates"
+  case "$b" in agent/*) ;; *) die "refusing to auto-land non-agent branch '$b'";; esac
+
+  local count
+  count=$(git rev-list --count "$MAIN..$b")
+  [ "$count" -gt 0 ] || { git switch "$MAIN" >/dev/null 2>&1; git branch -D "$b" >/dev/null; log "empty branch dropped"; return 0; }
+  land_safety_check "$b" "$force"
+  [ -n "$msg" ] || msg="land ${b#agent/}: $(git log --reverse --format=%s "$MAIN..$b" | head -1)"
+
+  acquire_lock integration
+  git switch "$MAIN" >/dev/null 2>&1
+  if ! git merge --squash "$b" >/dev/null 2>&1; then
+    git reset --merge >/dev/null 2>&1 || true
+    git switch "$b" >/dev/null 2>&1
+    die "merge conflict landing $b into $MAIN — resolve manually (branch kept)"
+  fi
+  git commit --quiet -m "$msg" -m "Squashed from $b ($count checkpoint(s)) by flow land (${AGENT})."
+  git branch -D "$b" >/dev/null
+  have_remote && git push origin --delete "$b" --quiet >/dev/null 2>&1 || true
+  log "landed $b into $MAIN: $msg"
+  push_bg "$MAIN"
+}
+
+task_scope_check_diff() {
+  local task="$1" range="$2" p scope ok bad="" scopes=()
+  while IFS= read -r scope; do [ -n "$scope" ] && scopes+=("$scope"); done < "$(task_dir "$task")/owned_paths"
+  while IFS= read -r -d '' p; do
+    ok=0
+    for scope in "${scopes[@]}"; do path_is_within "$p" "$scope" && { ok=1; break; }; done
+    [ "$ok" -eq 1 ] || bad="${bad}${bad:+, }$p"
+  done < <(git diff --name-only -z --no-renames "$range")
+  [ -z "$bad" ] || die "task '$task' branch contains out-of-scope changes: $bad"
+}
+
+cmd_task_start() {
+  local name="${1:-}" harness="${FLOW_AGENT:-}" branch_name worktree base now
+  [ -n "$name" ] || die "usage: flow task start <name> --harness <harness> --owns <path> [--owns <path> ...] [--depends <task>]"
+  shift || true
+  validate_task_name "$name"
+  # Bash 3.2 treats an empty array as unset under `set -u`; keep one empty
+  # sentinel and ignore it when validating/writing dependencies.
+  local owns=() deps=("") p meta other other_scope status
+  while [ $# -gt 0 ]; do case "$1" in
+    --harness) harness="$2"; shift 2 ;;
+    --owns|--own) owns+=("$(normalize_owned_path "$2")"); shift 2 ;;
+    --depends) deps+=("$2"); shift 2 ;;
+    *) die "unknown task start option '$1'" ;;
+  esac; done
+  [ -n "$harness" ] || die "--harness is required (for example codex, claude-code, or pi)"
+  validate_scalar "harness" "$harness"
+  [ "${#owns[@]}" -gt 0 ] || die "at least one --owns path is required"
+  [ "$(branch)" = "$MAIN" ] || die "task start must run from the $MAIN integration worktree"
+  ! dirty || die "task start requires a clean integration worktree"
+  [ "$CURRENT_ROOT" = "$(main_worktree)" ] || die "task start must run from the registered $MAIN worktree"
+
+  acquire_lock coordination
+  task_exists "$name" && die "task '$name' already exists; inspect it with 'flow task status $name'"
+  for p in "${deps[@]}"; do
+    [ -n "$p" ] || continue
+    validate_task_name "$p"; task_exists "$p" || die "dependency '$p' is not a registered task"
+  done
+  if [ -d "$TASKS_DIR" ]; then
+    for meta in "$TASKS_DIR"/*/meta; do
+      [ -f "$meta" ] || continue
+      other="$(basename "$(dirname "$meta")")"; status="$(task_status_value "$other")"
+      case "$status" in active|ready|abandoned) ;; *) continue ;; esac
+      while IFS= read -r other_scope; do
+        [ -n "$other_scope" ] || continue
+        for p in "${owns[@]}"; do
+          scopes_overlap "$p" "$other_scope" && die "owned path '$p' overlaps task '$other' scope '$other_scope'; integrate/cleanup or recover that task first"
+        done
+      done < "$(task_dir "$other")/owned_paths"
+    done
+  fi
+
+  branch_name="agent/task-$name"
+  git show-ref --verify --quiet "refs/heads/$branch_name" && die "branch '$branch_name' already exists"
+  worktree="$WORKTREES_DIR/$name"
+  [ ! -e "$worktree" ] || die "worktree path already exists: $worktree"
+  base="$(git rev-parse "$MAIN")"
+  git worktree add -q -b "$branch_name" "$worktree" "$MAIN"
+  mkdir -p "$(task_dir "$name")"
+  now="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+  {
+    printf 'name\t%s\n' "$name"
+    printf 'harness\t%s\n' "$harness"
+    printf 'worktree\t%s\n' "$worktree"
+    printf 'branch\t%s\n' "$branch_name"
+    printf 'status\tactive\n'
+    printf 'base_commit\t%s\n' "$base"
+    printf 'created_at\t%s\n' "$now"
+    printf 'updated_at\t%s\n' "$now"
+  } > "$(task_meta "$name")"
+  printf '%s\n' "${owns[@]}" > "$(task_dir "$name")/owned_paths"
+  : > "$(task_dir "$name")/dependencies"
+  for p in "${deps[@]}"; do [ -n "$p" ] && printf '%s\n' "$p" >> "$(task_dir "$name")/dependencies"; done
+  log "started task '$name' for $harness"
+  echo "worktree: $worktree"
+  echo "branch:   $branch_name"
+  echo "owned:    $(printf '%s\n' "${owns[@]}" | paste -sd, -)"
+}
+
+cmd_task_list() {
+  ensure_coord_dirs
+  local meta task
+  printf '%-20s %-12s %-14s %s\n' TASK STATUS HARNESS WORKTREE
+  for meta in "$TASKS_DIR"/*/meta; do
+    [ -f "$meta" ] || continue
+    task="$(basename "$(dirname "$meta")")"
+    printf '%-20s %-12s %-14s %s\n' "$task" "$(task_status_value "$task")" "$(meta_get "$task" harness)" "$(meta_get "$task" worktree)"
+  done
+}
+
+cmd_task_status() {
+  local task="${1:-}"
+  [ -n "$task" ] || task="$(task_for_current_worktree 2>/dev/null || true)"
+  [ -n "$task" ] || { cmd_task_list; return; }
+  task_exists "$task" || die "unknown task '$task'"
+  cat "$(task_meta "$task")"
+  echo "owned_paths:"
+  sed 's/^/  /' "$(task_dir "$task")/owned_paths"
+  echo "dependencies:"
+  sed 's/^/  /' "$(task_dir "$task")/dependencies"
+  local wt="$(meta_get "$task" worktree)" b="$(meta_get "$task" branch)"
+  [ -d "$wt" ] && echo "worktree_state: $(git -C "$wt" status --porcelain | wc -l | tr -d ' ') dirty path(s)" || echo "worktree_state: missing"
+  git show-ref --verify --quiet "refs/heads/$b" && echo "branch_state: present" || echo "branch_state: missing"
+}
+
+cmd_task_complete() {
+  local task="${1:-}" now
+  if [ -n "$task" ] && [[ "$task" == -* ]]; then task=""; fi
+  [ -n "$task" ] || task="$(task_for_current_worktree 2>/dev/null || true)"
+  [ -n "$task" ] || die "task complete must run inside a registered task worktree"
+  task_exists "$task" || die "unknown task '$task'"
+  [ "$CURRENT_ROOT" = "$(meta_get "$task" worktree)" ] || die "task complete must run in $(meta_get "$task" worktree)"
+  [ "$(task_status_value "$task")" = active ] || die "task '$task' is $(task_status_value "$task"), not active"
+  dirty && cmd_checkpoint -m "checkpoint(${AGENT}): complete task $task"
+  [ "$(git rev-list --count "$(meta_get "$task" base_commit)..$(meta_get "$task" branch)")" -gt 0 ] || die "task '$task' has no checkpoints to integrate"
+  task_scope_check_diff "$task" "$(meta_get "$task" base_commit)..$(meta_get "$task" branch)"
+  now="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+  meta_set "$task" status ready; meta_set "$task" updated_at "$now"
+  log "task '$task' is ready for orchestrator integration (not landed)"
+}
+
+cmd_task_integrate() {
+  local task="${1:-}" msg="" dep root wt b base now tip integrated
+  [ -n "$task" ] || die "usage: flow task integrate <name> [-m message]"
+  shift || true
+  while [ $# -gt 0 ]; do case "$1" in -m) msg="$2"; shift 2 ;; *) die "unknown integrate option '$1'" ;; esac; done
+  task_exists "$task" || die "unknown task '$task'"
+  [ "$(task_status_value "$task")" = ready ] || die "task '$task' must be ready, currently $(task_status_value "$task")"
+  root="$(main_worktree)"; [ -n "$root" ] || die "no $MAIN integration worktree found"
+  [ "$CURRENT_ROOT" = "$root" ] || die "task integrate must run from $root"
+  [ "$(git -C "$root" symbolic-ref --short HEAD)" = "$MAIN" ] || die "integration worktree is not on $MAIN"
+  [ -z "$(git -C "$root" status --porcelain)" ] || die "integration worktree is dirty"
+  while IFS= read -r dep; do
+    [ -n "$dep" ] || continue
+    [ "$(task_status_value "$dep")" = integrated ] || [ "$(task_status_value "$dep")" = cleaned ] || die "dependency '$dep' is not integrated"
+  done < "$(task_dir "$task")/dependencies"
+  wt="$(meta_get "$task" worktree)"; b="$(meta_get "$task" branch)"; base="$(meta_get "$task" base_commit)"
+  [ -d "$wt" ] || die "task worktree is missing; run 'flow task recover $task'"
+  [ -z "$(git -C "$wt" status --porcelain)" ] || die "task worktree is dirty; checkpoint it before integration"
+  task_scope_check_diff "$task" "$base..$b"
+  acquire_lock integration
+  tip="$(git rev-parse "$b")"
+  [ -n "$msg" ] || msg="integrate task $task (${AGENT})"
+  if ! git -C "$root" merge --squash "$b" >/dev/null 2>&1; then
+    git -C "$root" reset --merge HEAD >/dev/null 2>&1 || true
+    die "merge conflict integrating '$task'; task remains ready"
+  fi
+  git -C "$root" commit --quiet -m "$msg" -m "Squashed from $b by flow task integrate (${AGENT})."
+  integrated="$(git -C "$root" rev-parse HEAD)"; now="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+  meta_set "$task" source_tip "$tip"; meta_set "$task" integrated_commit "$integrated"
+  meta_set "$task" status integrated; meta_set "$task" updated_at "$now"
+  log "integrated task '$task' into $MAIN at $integrated; run 'flow task cleanup $task' after verification"
+  push_bg "$MAIN"
+}
+
+cmd_task_abandon() {
+  local task="${1:-}" status
+  [ -n "$task" ] || die "usage: flow task abandon <name>"
+  task_exists "$task" || die "unknown task '$task'"
+  status="$(task_status_value "$task")"
+  case "$status" in active|ready) ;; *) die "task '$task' cannot be abandoned from status $status" ;; esac
+  meta_set "$task" status abandoned
+  meta_set "$task" updated_at "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+  log "task '$task' marked abandoned; worktree, branch, and ownership were preserved"
+}
+
+cmd_task_recover() {
+  local task="${1:-}" wt b status
+  [ -n "$task" ] || die "usage: flow task recover <name>"
+  task_exists "$task" || die "unknown task '$task'"
+  wt="$(meta_get "$task" worktree)"; b="$(meta_get "$task" branch)"; status="$(task_status_value "$task")"
+  git show-ref --verify --quiet "refs/heads/$b" || die "task branch '$b' is missing; metadata preserved for manual recovery"
+  if [ ! -d "$wt" ]; then
+    mkdir -p "$(dirname "$wt")"
+    git worktree add -q "$wt" "$b"
+    log "recreated worktree $wt from $b"
+  fi
+  if [ "$status" = abandoned ]; then
+    meta_set "$task" status active
+    meta_set "$task" updated_at "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+    log "recovered abandoned task '$task' as active"
+  else
+    log "task '$task' is $status; worktree and branch are present"
+  fi
+}
+
+cmd_task_cleanup() {
+  local task="${1:-}" status wt b tip
+  [ -n "$task" ] || die "usage: flow task cleanup <name>"
+  task_exists "$task" || die "unknown task '$task'"
+  status="$(task_status_value "$task")"
+  [ "$status" = integrated ] || die "task '$task' is $status; only integrated tasks can be cleaned (recover abandoned work instead)"
+  wt="$(meta_get "$task" worktree)"; b="$(meta_get "$task" branch)"; tip="$(meta_get "$task" source_tip)"
+  [ -d "$wt" ] || die "task worktree is already missing; run recover before cleanup"
+  [ -z "$(git -C "$wt" status --porcelain)" ] || die "refusing to remove dirty worktree $wt"
+  [ "$(git rev-parse "$b")" = "$tip" ] || die "task branch changed after integration; recover and integrate the new work"
+  git worktree remove "$wt"
+  git branch -D "$b" >/dev/null
+  meta_set "$task" status cleaned
+  meta_set "$task" updated_at "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+  log "cleaned task '$task'; metadata retained for audit"
+}
+
+cmd_task() {
+  local action="${1:-list}"; shift || true
+  case "$action" in
+    start) cmd_task_start "$@" ;;
+    list|ls) cmd_task_list ;;
+    status|st) cmd_task_status "$@" ;;
+    complete|done) cmd_task_complete "$@" ;;
+    integrate) cmd_task_integrate "$@" ;;
+    cleanup) cmd_task_cleanup "$@" ;;
+    abandon) cmd_task_abandon "$@" ;;
+    recover) cmd_task_recover "$@" ;;
+    path) task_exists "${1:-}" || die "unknown task '${1:-}'"; meta_get "$1" worktree ;;
+    *) die "unknown task command '$action' (start|list|status|complete|integrate|cleanup|abandon|recover|path)" ;;
+  esac
+}
+
+cmd_status() {
+  echo "branch:  $(branch)"
+  echo "dirty:   $(git status --porcelain | wc -l | tr -d ' ') file(s)"
+  echo "remote:  $(git remote get-url origin 2>/dev/null || echo '(none)')"
+  local unlanded
+  unlanded=$(git for-each-ref --format='%(refname:short)' refs/heads/agent/ 2>/dev/null || true)
+  if [ -n "$unlanded" ]; then
+    echo "unlanded agent branches:"
+    while read -r b; do
+      local ahead behind age updated stale
+      ahead=$(git rev-list --count "$MAIN..$b")
+      behind=$(base_behind_main "$b")
+      age=$(branch_age "$b")
+      updated=$(branch_updated "$b")
+      stale=""
+      [ "$behind" -gt 0 ] && stale=", stale-base +$behind"
+      echo "  $b (+$ahead vs $MAIN, updated $updated / $age${stale})"
+    done <<< "$unlanded"
+  else
+    echo "unlanded agent branches: none"
+  fi
+  if [ -d "$TASKS_DIR" ]; then
+    echo "worker tasks:"
+    local meta task found=0
+    for meta in "$TASKS_DIR"/*/meta; do
+      [ -f "$meta" ] || continue
+      found=1; task="$(basename "$(dirname "$meta")")"
+      echo "  $task ($(task_status_value "$task"), $(meta_get "$task" harness), owns $(paste -sd, "$(task_dir "$task")/owned_paths"))"
+    done
+    [ "$found" -eq 1 ] || echo "  none"
+  else
+    echo "worker tasks: none"
+  fi
+}
+
+cmd_triage() {
+  local stale_after=3 show_files=25
+  while [ $# -gt 0 ]; do case "$1" in
+    --stale) stale_after="$2"; shift 2 ;;
+    --files) show_files="$2"; shift 2 ;;
+    *) shift ;;
+  esac; done
+
+  echo "flow triage: comparing local agent/worktree branches to $MAIN"
+  echo "runtime prefixes: ${RUNTIME_PREFIXES[*]}"
+  local refs
+  refs=$(branch_refs_for_triage)
+  [ -n "$refs" ] || { echo "no agent/worktree branches found"; return 0; }
+
+  while read -r b; do
+    [ -n "$b" ] || continue
+    local ahead behind age updated status_count runtime_count deleted_count unowned totals ins del label
+    ahead=$(git rev-list --count "$MAIN..$b")
+    behind=$(base_behind_main "$b")
+    age=$(branch_age "$b")
+    updated=$(branch_updated "$b")
+    status_count=$(git diff --name-only "$MAIN..$b" | wc -l | tr -d ' ')
+    runtime_count=$(count_runtime_paths_in_diff "$b")
+    deleted_count=$(git diff --name-only --diff-filter=D "$MAIN..$b" | wc -l | tr -d ' ')
+    unowned=$(unowned_deletions_count "$b")
+    totals=$(numstat_totals "$b"); ins=${totals%% *}; del=${totals##* }
+    label="ok"
+    [ "$behind" -ge "$stale_after" ] && label="STALE"
+    [ "$ahead" -eq 0 ] && label="EMPTY"
+    [ "$unowned" -gt 0 ] && label="$label deletion-risk"
+    [ "$runtime_count" -gt 0 ] && label="$label runtime-data"
+
+    echo
+    echo "=== $b [$label] ==="
+    echo "  commits: +$ahead vs $MAIN; base behind main: $behind; updated: $updated ($age)"
+    echo "  final diff vs main: files=$status_count runtime_files=$runtime_count inserted=$ins deleted=$del deleted_files=$deleted_count unowned_deletions=$unowned"
+    echo "  stat (first $show_files paths):"
+    set +o pipefail
+    git diff --stat --find-renames --stat-count="$show_files" "$MAIN..$b" | sed 's/^/    /' || true
+    echo "  files (first $show_files):"
+    git diff --name-status --find-renames "$MAIN..$b" | head -n "$show_files" | sed 's/^/    /' || true
+    set -o pipefail
+  done <<< "$refs"
+}
+
+cmd_sync() {
+  have_remote || die "no origin remote configured"
+  git push -u origin "$MAIN" --quiet
+  [ "$(branch)" = "$MAIN" ] || git push -u origin "$(branch)" --quiet
+  log "pushed"
+}
+
+cmd_undo() {
+  local last
+  last=$(git log -1 --format=%s)
+  case "$last" in
+    checkpoint\(*) git reset --soft HEAD~1; log "undid: $last (changes kept in working tree)" ;;
+    data:\ checkpoint\(*) git reset --soft HEAD~1; log "undid: $last (changes kept in working tree)" ;;
+    *) die "last commit is not a flow checkpoint ('$last') — undo manually" ;;
+  esac
+}
+
+cmd_setup_remote() {
+  local name="${1:-arc}"
+  have_remote && die "origin already configured: $(git remote get-url origin)"
+  command -v gh >/dev/null 2>&1 || die "gh CLI not found"
+  gh auth status >/dev/null 2>&1 || die "not logged in — run: gh auth login --web"
+  gh repo create "$name" --private --source . --remote origin --push
+  git push origin --all --quiet
+  log "created private repo '$name' and pushed all branches"
+}
+
+sub="${1:-status}"; shift || true
+case "$sub" in
+  checkpoint|cp) cmd_checkpoint "$@" ;;
+  start)         cmd_start "$@" ;;
+  land)          cmd_land "$@" ;;
+  task)          cmd_task "$@" ;;
+  status|st)     cmd_status ;;
+  triage)        cmd_triage "$@" ;;
+  sync)          cmd_sync ;;
+  undo)          cmd_undo ;;
+  setup-remote)  cmd_setup_remote "$@" ;;
+  *) die "unknown command '$sub' (checkpoint|start|land|task|status|triage|sync|undo)" ;;
+esac

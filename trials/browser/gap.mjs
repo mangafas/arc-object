@@ -13,7 +13,7 @@ import { openArc } from "../../src/harness/open.ts";
 import { calls, fauxModels, textOf } from "../../test/faux.ts";
 
 const { chromium } = await import(process.env.ARC_PLAYWRIGHT || "playwright");
-const output = resolve(process.env.ARC_SCREENSHOTS || "data/desk-evidence");
+const output = resolve(process.env.ARC_SCREENSHOTS || "data/round2/browser");
 mkdirSync(output, {recursive:true});
 const tmp = mkdtempSync(join(tmpdir(), "arc-gap-"));
 const root = process.env.ARC_SPIKE_ROOT || join(homedir(), "code/arc-core/tools/arc-object");
@@ -37,7 +37,8 @@ try {
 	const page = await browser.newPage();
 	await page.goto(url);
 	const response = page.waitForResponse(r => r.url().endsWith("/api/ask") && r.request().postDataJSON().key === "observation");
-	await page.getByRole("button", {name:"adapt-1 P/H2 repeat 1 failed"}).click();
+	await page.getByRole("button", {name:"See the 6 questions →"}).click();
+	await page.locator("[data-attempt]").first().click();
 	const res = await response;
 	const request = res.request().postDataJSON();
 	const ui = await res.json();

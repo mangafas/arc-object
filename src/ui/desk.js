@@ -1,10 +1,18 @@
-// Links contain only a public arc id. Private filters and preview choices stay in history.
+const experimentPages = {
+	catalog:["#/experiments", "Model evals", "grid"],
+	reviews:["#/experiments/reviews", "Desk reviews", "info"],
+	history:["#/experiments/runs", "Run history", "history"],
+};
+
+// Links contain only a public page or arc id. Private filters and preview choices stay in history.
 function deskLocation(state) {
+	if (Object.hasOwn(experimentPages, state.view)) return experimentPages[state.view][0];
 	const arc = state.view === "run" ? "trial." + state.operation : state.arc;
 	return arc ? "#/desk/" + encodeURIComponent(arc) : "#/desk";
 }
 
 function deskSelection(hash) {
+	for (const [view,[path]] of Object.entries(experimentPages)) if (hash === path) return {view};
 	if (!hash || hash === "#/desk") return {};
 	const match = hash.replaceAll("%3A", ":").match(/^#\/desk\/([A-Za-z0-9_.:-]+)$/);
 	if (!match) return null;
@@ -19,6 +27,7 @@ async function showDesk(parent, state, prior = {}) {
 	const has = key => overviewData.keys.some(k => k.key === key && k.listedBy && k.type === "code");
 	const work = has("localRun");
 	const {view = "desk"} = state;
+	const library = Object.hasOwn(experimentPages,view);
 	root.innerHTML = `
 		<nav aria-label="Eval Desk">
 			<button class="brand" data-go="home">
@@ -26,11 +35,15 @@ async function showDesk(parent, state, prior = {}) {
 					<path d="M2 20V9h5v11zm7 0V3h5v17zm7 0V6h5v14z"/>
 				</svg>Eval Desk
 			</button>
-			<button class="picker" data-go="catalog" aria-label="Experiments"><span>Experiments</span> ${icon("down")}</button>
+			${library ? '<span class="picker">Experiments</span>' :
+				`<button class="picker" data-go="catalog" aria-label="Experiments"><span>Experiments</span> ${icon("down")}</button>`}
 			<span class="spacer"></span>
-			${work ? `<button data-go="history" aria-label="Run history">${icon("history")}<span>Run history</span></button>
-				<button class="primary" data-go="new" aria-label="+ New local run">${icon("plus")} New local run</button>` : ""}
+			${work && !library ? `<button data-go="history" aria-label="Run history">${icon("history")}<span>Run history</span></button>` : ""}
+			${work ? `<button class="primary" data-go="new" aria-label="+ New local run">${icon("plus")} New local run</button>` : ""}
 		</nav>
+		${library ? `<div class="tabs catalog-tabs">${Object.entries(experimentPages)
+			.filter(([key]) => key !== "history" || work)
+			.map(([key,[path,label,image]]) => `<a href="${path}" data-page="${key}" ${key === view ? 'aria-current="page"' : ""}>${icon(image)}${label}</a>`).join("")}</div>` : ""}
 		<main><p role="status">Loading results…</p></main>`;
 	const page = $("main", root);
 	const save = () => {
@@ -59,7 +72,7 @@ async function showDesk(parent, state, prior = {}) {
 	const local = args => read({arc:"workbench", key:"localRun", args});
 	const experiment = (arc, args = {}) => read({arc, key:"experiment", args});
 	const arcView = arc => api("/api/arc/" + encodeURIComponent(arc)).catch(() => null);
-	let subject, currentRun, workspace;
+	let subject, currentRun, workspace, catalog;
 	const commands = new Map();
 	const action = (label, input, style = "primary", disabled = false) => {
 		commands.set(input.action, input);
@@ -70,6 +83,12 @@ async function showDesk(parent, state, prior = {}) {
 	const bench = '<button class="back" data-go="history">← Run history</button>';
 	// Only clicks on these controls may send a command. Replays keep their operation id.
 	root.addEventListener("click", async e => {
+		const tab = e.target.closest("[data-page]");
+		if (tab && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+			e.preventDefault();
+			if (tab.dataset.page !== view) visit({view:tab.dataset.page, pins:state.pins}, {catalog});
+			return;
+		}
 		const b = e.target.closest("button");
 		if (!b) return;
 		const {go, run, open} = b.dataset;
@@ -84,13 +103,24 @@ async function showDesk(parent, state, prior = {}) {
 			if (result.error && !result.id) {
 				$("#op-" + command.action, root).textContent = result.error + " Check run history before trying again.";
 				disable(false);
-			} else visit({view:"run", operation:command.id}, {}, true);
+			} else visit({view:"run", operation:command.id, pins:state.pins}, {}, true);
 		} else if (run) visit({view:"run", operation:run, pins:state.pins});
-		else if (open) visit({arc:open, pins:state.pins});
+		else if (open) {
+			const next = {arc:open, pins:state.pins};
+			if (b.dataset.filter) next.scope = b.dataset.filter;
+			if (b.dataset.column) {
+				next.columns = [b.dataset.column];
+				if (!matchMedia("(max-width: 760px)").matches) next.id = b.dataset.first || null;
+			}
+			visit(next);
+		}
 		else if (go === "back") history.back();
 		else if (go === "home") visit({});
-		else if (go === "new") visit({view:"new", operation:crypto.randomUUID()});
-		else if (go === "history" || go === "catalog") visit({view:go, pins:state.pins});
+		else if (go === "new") visit({view:"new", operation:crypto.randomUUID(), pins:state.pins});
+		else if (go === "history" || go === "catalog") {
+			const target = go === "catalog" && workspace?.data.kind === "study" ? "reviews" : go;
+			visit({view:target, pins:state.pins});
+		}
 		else if (go === "refresh") visit({...state, focus:b.id}, {}, true);
 		else if (go === "rescore") visit({view:go, arc:state.arc, id:b.dataset.id, operation:crypto.randomUUID()});
 	});
@@ -100,7 +130,7 @@ async function showDesk(parent, state, prior = {}) {
 			const result = await local({});
 			if (!result.value?.preview) return bench + failure(result);
 			const {runs, preview} = result.value;
-			if (view === "history") return `<h1>Run history</h1>${historyRows(runs)}`;
+			if (view === "history") return historyRows(runs,state.runFilter);
 			return back + previewRun(preview) + action("Start local run", {action:"start", id:state.operation}, "primary", !!preview.missing?.length);
 		}
 		if (view === "run") {
@@ -113,6 +143,11 @@ async function showDesk(parent, state, prior = {}) {
 			return bench + runResult(r, action);
 		}
 
+		if (library && prior.catalog) {
+			catalog = prior.catalog;
+			inspections.push(...catalog.inspections);
+			return experimentList(catalog.results, view === "reviews") + catalog.issues;
+		}
 		const count = overviewData.keys.find(k => k.key === "experiment")?.listedBy;
 		const discover = homeFind(count > 20 ? {key:"experiment", limit:count} : {key:"experiment"});
 		const [found, historyResult] = await Promise.all([read(discover), work ? local({}) : null]);
@@ -123,13 +158,10 @@ async function showDesk(parent, state, prior = {}) {
 		const active = runs.filter(r => ["running","accepted","interrupted","unknown","failed"].includes(r.state));
 		const available = ids.filter(id => !runs.some(r => "trial." + r.id === id));
 		const issues = historyResult && !historyResult.value?.runs ? '<p role="alert">Run history unavailable</p>' : "";
-		if (view === "catalog") {
-			const studies = await Promise.all(available.map(arc => experiment(arc)));
-			return `<h1>Experiments</h1>${studies.map(study => {
-				const d = study.value;
-				return `<section class="entry"><button data-open="${esc(study.request.arc)}"><strong>${esc(d?.title || study.request.arc)}</strong> · ${esc(d?.question)} →</button>
-					${d?.totals ? meta(d) + deskViews.outcome(d) : failure(study)}</section>`;
-			}).join("")}${issues}${runs.length ? `<h2>Local work</h2>${historyRows(runs)}` : ""}`;
+		if (library) {
+			const results = await Promise.all(available.map(arc => experiment(arc)));
+			catalog = {results, issues, inspections:inspections.slice()};
+			return experimentList(results, view === "reviews") + issues;
 		}
 		const arc = state.arc ?? available[0] ?? ids[0];
 		subject = state.arc = arc;
@@ -166,7 +198,17 @@ async function showDesk(parent, state, prior = {}) {
 		mountWorkspace(page, workspace);
 		return;
 	}
-	page.innerHTML = `<div class="sheet">${html}</div>${footer}`;
+	page.innerHTML = `<div class="sheet${library ? " library" : ""}">${html}</div>${footer}`;
+	if (view === "history") {
+		for (const button of page.querySelectorAll("[data-kind-filter]")) button.onclick = () => {
+			state.runFilter = button.dataset.kindFilter;
+			for (const b of page.querySelectorAll("[data-kind-filter]")) b.setAttribute("aria-pressed",b === button);
+			for (const row of page.querySelectorAll("[data-run-kind]")) {
+				row.hidden = state.runFilter !== "all" && row.dataset.runKind !== state.runFilter;
+			}
+			save();
+		};
+	}
 	const pause = $("#pause", page);
 	if (pause) pause.onchange = () => {
 		const command = commands.get("start");
@@ -273,11 +315,100 @@ function runLink(id, label) {
 	return `<button data-run="${esc(id)}">${esc(label)}</button>`;
 }
 
-function historyRows(runs) {
-	return runs.map(r => `<div class="entry">
-		${runLink(r.id, (r.kind === "rescore" ? "Saved answer check" : "Local scripted run") + " · " + r.state + " →")}
-		<div class="note">${timestamp(r.at)} · ${esc(r.completed)} of ${esc(r.scheduled)} finished · ${esc(r.errors)} execution ${r.errors === 1 ? "error" : "errors"}</div>
-		${block("Operation ID", "<code>" + esc(r.id) + "</code>")}</div>`).join("") || "<p>No local runs yet.</p>";
+function experimentList(results, reviews) {
+	const valid = results.filter(r => r.value?.totals);
+	const selected = valid.map(r => r.value).filter(d => (d.kind === "study") === reviews);
+	selected.sort((a,b) => Date.parse(b.at) - Date.parse(a.at));
+	const errors = results.filter(r => !r.value?.totals).map(r =>
+		`<p role="alert">${esc(r.request.arc)} · ${esc(r.error || r.receipt?.error || r.value?.status || "Unavailable")}</p>`);
+	const title = reviews ? "Desk reviews" : "Model evals";
+	return `<h1>${title}<small>${selected.length}</small></h1>
+		${selected.map(reviews ? reviewEntry : modelEntry).join("")}
+		${selected.length || errors.length ? "" : `<p class="meta">No ${title.toLowerCase()} in this home.</p>`}
+		${errors.join("")}`;
+}
+
+function modelEntry(d) {
+	const t = d.totals;
+	const arc = esc(d.arc);
+	const metrics = c => {
+		const score = c.attempted ? (100 * c.correct / c.attempted).toFixed(1) : null;
+		const time = c.wall_ms == null ? "—" : (c.wall_ms / 1000).toFixed(1) + " s";
+		const cost = c.estimated_usd == null ? "—" : "$" + c.estimated_usd.toFixed(2);
+		const matched = esc(c.correct) + " / " + esc(c.attempted);
+		return `<td><span class="score-line">${score && c !== t ? `<i style="--score:${score}%"></i>` : ""}<span>${score ? score+"%" : "—"}</span></span>
+				<small class="narrow">${matched}</small></td>
+			<td class="wide">${matched}</td>
+			<td class="${c.failed ? "loss" : ""}">${esc(c.failed)}</td>
+			<td>${time}<small class="narrow">${cost}</small></td>
+			<td class="wide">${cost}</td>`;
+	};
+	const conditions = d.conditions.map(c => {
+		const attempts = d.questions.flatMap(q => q.groups.find(g => g.name === c.name)?.attempts ?? []).filter(Boolean);
+		const first = attempts.find(a => a.correct === false || a.status === "error") ?? attempts[0];
+		return `<tr><th scope="row">
+			<button data-open="${arc}" data-column="${esc(c.name)}" data-first="${esc(first?.id)}" title="Open this condition">
+				<code>${esc(c.name)}</code><span>${esc(c.label)}</span>
+			</button></th>
+			${metrics(c)}
+		</tr>`;
+	}).join("");
+	return `<section class="catalog-entry">
+		<div class="catalog-heading">
+			<div><h2>${esc(d.title)}</h2>
+				<div class="meta">${esc(d.models.join(", "))} · ${timestamp(d.at)}</div></div>
+			<div class="catalog-actions">
+				${t.missedQuestions ? `<button data-open="${arc}" data-filter="failed">Review misses (${esc(t.missedQuestions)} ${t.missedQuestions === 1 ? "question" : "questions"})</button>` : ""}
+				<button class="open-result" data-open="${arc}">Open results →</button>
+			</div>
+		</div>
+		<p>${esc(d.question)}</p>
+		<div class="catalog-scroll"><table class="data-table">
+			<thead><tr><th>Condition</th><th>Accuracy<small class="narrow">Matched</small></th><th class="wide">Matched</th>
+				<th>Misses</th><th>Time<small class="narrow">Est. cost</small></th><th class="wide">Est. cost</th></tr></thead>
+			<tbody>${conditions}</tbody>
+			<tfoot><tr><th>All conditions</th>${metrics(t)}</tr></tfoot>
+		</table></div>
+	</section>`;
+}
+
+function reviewEntry(d) {
+	const checks = d.questions.flatMap(q => q.groups.flatMap(g => g.attempts));
+	const review = checks.filter(a => a?.status !== "pass").length;
+	return `<section class="catalog-entry">
+		<div class="catalog-heading">
+			<div><h2>${esc(d.title)}</h2><div class="meta">${timestamp(d.at)} · <code>${esc(d.version || d.arc)}</code></div></div>
+			<div class="catalog-actions">
+				${review ? `<button data-open="${esc(d.arc)}" data-filter="review">Non-pass (${review})</button>` : ""}
+				<button class="open-result" data-open="${esc(d.arc)}">All ${checks.length} checks →</button>
+			</div>
+		</div>
+		<button class="review-question" data-open="${esc(d.arc)}">${esc(d.question)}</button>
+		${d.outcome ? `<p>${esc(d.outcome)}</p>` : ""}
+	</section>`;
+}
+
+function historyRows(runs, filter = "all") {
+	const filters = [["all","All"],["local","Local runs"],["rescore","Rescores"]];
+	if (!runs.some(r => r.kind === filter)) filter = "all";
+	return `<h1>Run history</h1>
+		${runs.length ? `<div class="filters">${filters.map(([key,label]) => {
+			const count = key === "all" ? runs.length : runs.filter(r => r.kind === key).length;
+			return `<button data-kind-filter="${key}" aria-pressed="${filter === key}" ${count ? "" : "disabled"}>${label} <span>${count}</span></button>`;
+		}).join("")}</div>` : '<p class="meta">No local runs or rescores yet.</p>'}
+		${runs.map(r => {
+			const check = r.kind === "rescore";
+			return `<section class="catalog-entry" data-run-kind="${esc(r.kind)}" ${filter !== "all" && filter !== r.kind ? "hidden" : ""}>
+				<div class="catalog-heading">
+					<div><h2>${check ? "Rescore" : "Local scripted run"} <span class="run-state" data-state="${esc(r.state)}">${esc(r.state)}</span></h2>
+					<div class="meta">${timestamp(r.at)} · ${esc(r.completed)} / ${esc(r.scheduled)} finished${r.errors ? " · "+esc(r.errors)+" errors" : ""}</div></div>
+					<div class="catalog-actions">
+						${!check && r.completed ? `<button data-open="trial.${esc(r.id)}">Open results</button>` : ""}
+						${runLink(r.id, check && r.state === "completed" ? "View judgement →" : r.state === "interrupted" ? "Review & resume →" : "View run →")}
+					</div>
+				</div><code class="meta">${esc(r.id)}</code>
+			</section>`;
+		}).join("")}`;
 }
 
 function runResult(r, action) {

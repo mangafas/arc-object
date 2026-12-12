@@ -256,3 +256,64 @@
 	#desk footer { gap:8px; padding:0 8px; }
 	#desk .legend { padding:8px; gap:6px; }
 }
+
+/* Experiment picker and run history */
+#desk nav span.picker { display:flex; align-items:center; gap:6px; color:#485669; padding-left:8px; }
+#desk .catalog-tabs { gap:26px; padding:0 20px; }
+#desk .catalog-tabs a {
+	display:inline-flex; align-items:center; gap:6px; height:100%; border-bottom:2px solid transparent;
+	color:#485669; font-weight:550; text-decoration:none; white-space:nowrap; padding-top:2px;
+}
+#desk .catalog-tabs a:hover, #desk .catalog-tabs a[aria-current] { color:var(--blue); }
+#desk .catalog-tabs a[aria-current] { border-color:var(--blue); }
+#desk .sheet.library { width:100%; max-width:1200px; padding:24px; }
+#desk .library h1 { margin:0 0 16px; font-size:17px; }
+#desk .library h1 small { margin-left:8px; font-size:13px; font-weight:500; color:var(--mute); }
+#desk .library .filters { margin:-6px 0 12px; }
+#desk .catalog-entry { padding:18px 0 22px; border-top:1px solid var(--line); }
+#desk .catalog-heading, #desk .catalog-actions { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+#desk .catalog-heading { justify-content:space-between; }
+#desk .catalog-heading h2 { font-size:15px; margin:0 0 3px; }
+#desk .catalog-actions { gap:6px; font-size:12px; }
+#desk .catalog-actions button { min-height:31px; }
+#desk .catalog-actions .open-result, #desk .catalog-actions [data-run] { border:1px solid #d8dfe7; color:var(--ink); padding:5px 11px; }
+#desk .catalog-actions button:hover { color:var(--blue); border-color:#b4c8ef; }
+#desk .catalog-entry p { color:#485669; margin:8px 0 0; }
+#desk .catalog-scroll { margin-top:16px; overflow:auto; border-block:1px solid var(--line); }
+#desk .catalog-scroll table { text-align:right; }
+#desk .catalog-scroll :is(th,td) { padding:9px 14px; white-space:nowrap; }
+#desk .catalog-scroll td { font:12px var(--mono); }
+#desk .catalog-scroll th:first-child { padding-left:14px; }
+#desk .catalog-scroll th button { color:var(--ink); padding:2px 0; font-weight:500; }
+#desk .catalog-scroll th button:hover { color:var(--blue); background:transparent; }
+#desk .catalog-scroll code { min-width:56px; font-weight:600; color:var(--blue); }
+#desk .catalog-scroll tfoot { background:var(--soft); }
+#desk .catalog-scroll tfoot :is(td,th) { border:0; font-weight:600; }
+#desk .catalog-scroll small.narrow { display:none; }
+#desk .score-line { display:grid; grid-template-columns:auto 6ch; align-items:center; justify-content:end; gap:12px; }
+#desk .score-line span { grid-column:2; }
+#desk .score-line i { width:clamp(50px,10vw,120px); height:5px; border-radius:2px; background:linear-gradient(to right,#3c9884 var(--score),#f1a09e var(--score)); }
+#desk .catalog-scroll .loss { color:var(--red); }
+#desk .catalog-entry .review-question { margin-top:10px; padding:0; text-align:left; }
+#desk .catalog-entry .review-question:hover { background:transparent; text-decoration:underline; }
+#desk .catalog-entry > code { display:block; margin-top:5px; font-size:11px; }
+#desk .run-state { margin-left:8px; color:var(--mute); font-weight:500; font-size:12px; }
+#desk .run-state[data-state=failed] { color:var(--red); }
+#desk .run-state[data-state=completed] { color:var(--green); }
+#desk .run-state[data-state=interrupted], #desk .run-state[data-state=unknown] { color:#945308; }
+@media(max-width:760px) {
+	#desk nav span.picker { padding:0 4px; }
+	#desk .catalog-tabs { padding:0 12px; gap:16px; font-size:12px; overflow:auto; }
+	#desk .catalog-tabs svg, #desk .score-line i { display:none; }
+	#desk .sheet.library { padding:16px 12px; }
+	#desk .catalog-actions { gap:0; }
+	#desk .catalog-actions button:first-child:not(:only-child) { padding-left:0; margin-right:6px; }
+	#desk .catalog-scroll .wide { display:none; }
+	#desk .score-line { display:block; }
+	#desk .catalog-scroll small.narrow { display:block; font-size:10px; color:var(--mute); font-weight:400; }
+	#desk .catalog-scroll :is(td,th), #desk .catalog-scroll th:first-child { padding:8px 5px; font-size:11px; }
+	#desk .catalog-scroll th:first-child { position:sticky; left:0; background:var(--soft); }
+	#desk .catalog-scroll tbody th:first-child { background:white; }
+	#desk .catalog-scroll th button { display:grid; gap:2px; white-space:normal; width:clamp(78px,27vw,130px); }
+	#desk .catalog-scroll th button span { font-size:11px; color:var(--mute); }
+}

@@ -13,6 +13,17 @@ this home later. A new directory has no local run history. The normal
 declarations here include the historical results and the evaluation of
 this desk. The desk never requests a paid model.
 
+Select the experiment name next to Eval Desk to switch between three tabs.
+
+- **Model evals** compares conditions. Open a single condition, review
+  questions with misses, or open the complete results grid.
+- **Desk reviews** lists the [Round 2](round-2/outcome.md) evaluations
+  newest first. Open all checks or just the ones that did not pass.
+- **Run history** separates local runs from rescores. Open saved results
+  directly or view a run to inspect its progress and recovery options.
+
+## Inspecting results
+
 - **Results** shows tasks down the left and conditions across the top.
   Each mark opens one repeat. Press `/` to search, use the arrow keys to
   move between repeats and press Enter to inspect one. Escape hides the
@@ -32,9 +43,6 @@ this desk. The desk never requests a paid model.
   For adapt-1, compare 35555 with 1635 and inspect the delivered context.
   The archive cannot prove the provider's exact input or why the answer
   differed. **Rescore** saves a separate judgement with zero provider calls.
-- The experiment picker also includes the [Round 2](round-2/outcome.md)
-  reviews. Open a finding for the criterion, observation, evidence and
-  limitations. These findings describe the earlier releases.
 - **Try interruption.** Choose New local run. Review the tasks, two
   scripted methods and cap. Choose the pause option and start. Resume
   from Run history in another tab or use the CLI with the same home.

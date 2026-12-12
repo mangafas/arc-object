@@ -46,6 +46,7 @@ try {
 		assert.equal(summary.totals.scheduled,study.attempts.length);
 		await page.goto(url);
 		await page.getByRole("button",{name:"Experiments",exact:true}).click();
+		await page.getByRole("link",{name:"Desk reviews"}).click();
 		await page.getByRole("button",{name:study.question,exact:false}).first().click();
 		await page.getByRole("heading",{name:study.question,exact:true}).waitFor();
 		const buttons = page.locator("#desk [data-attempt]");

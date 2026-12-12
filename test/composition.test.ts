@@ -98,6 +98,9 @@ def read_run(id):
 	const finished = await parity(local, "experiment", {query:"a-1"});
 	assert.deepEqual([finished.totals.attempted, finished.totals.correct, finished.totals.wall_ms], [4,3,380]);
 	assert.deepEqual([finished.pairTotals.attempted, finished.scopeCounts], [3,{all:1,failed:1,recurring:0}]);
+	const porch = finished.questions[0].groups[0];
+	assert.deepEqual([porch.attempted, porch.correct, porch.failed, porch.wall_ms, porch.input, porch.estimated_usd],
+		[2, 1, 1, 340, null, null]);
 	assert.equal(finished.totals.input, null);
 	assert.equal(finished.totals.estimated_usd, null);
 	assert.notEqual(finished.snapshot, alone.snapshot);

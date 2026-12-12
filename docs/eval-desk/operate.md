@@ -13,15 +13,28 @@ this home later. A new directory has no local run history. The normal
 declarations here include the historical results and the evaluation of
 this desk. The desk never requests a paid model.
 
-- **Investigate a miss.** Open the six questions with misses. Select the
-  first question to see 35555 against 1635. Compare with a matching answer.
-  Expand the delivered context for what Pi recorded. The archive cannot
-  prove the provider's exact input or why the answer differed.
-- **Inspect this implementation.** Open Experiments and select the desk
-  evaluation. Open a finding for the criterion, observation, supporting
-  evidence and limitations. See the [Round 2 report](round-2/outcome.md).
-- **Check a saved answer again.** From one historical answer, review the
-  scorer and save a separate judgement. This makes zero provider calls.
+- **Results** shows tasks down the left and conditions across the top.
+  Each mark opens one repeat. Press `/` to search, use the arrow keys to
+  move between repeats and press Enter to inspect one. Escape hides the
+  inspector. On a phone, tap Results to return to the grid.
+- **Misses** selects six historical questions. **Recurring** selects the
+  five that missed every repeat in at least one visible condition. Choose
+  conditions in **Columns**. Column totals follow the visible rows. The
+  score above the table always covers the whole experiment.
+- **Outcomes** switches to summed time, estimated cost, tokens or ask
+  errors per task and condition. Click a condition heading to sort by
+  that metric or by misses. Click again to reverse, then again to reset.
+  **Usage** shows totals across all questions in the chosen conditions.
+- **Pin** keeps an answer open alongside the next selection. Use the
+  experiment picker beside Eval Desk to compare across experiments. Drag
+  the divider or use its arrow keys to resize. Double-click to reset.
+- **Compare with a match** opens a correct repeat for the same question.
+  For adapt-1, compare 35555 with 1635 and inspect the delivered context.
+  The archive cannot prove the provider's exact input or why the answer
+  differed. **Rescore** saves a separate judgement with zero provider calls.
+- The experiment picker also includes the [Round 2](round-2/outcome.md)
+  reviews. Open a finding for the criterion, observation, evidence and
+  limitations. These findings describe the earlier releases.
 - **Try interruption.** Choose New local run. Review the tasks, two
   scripted methods and cap. Choose the pause option and start. Resume
   from Run history in another tab or use the CLI with the same home.

@@ -24,6 +24,7 @@ const UI = dirname(fileURLToPath(import.meta.url));
 const assets = new Map([
 	["/", ["index.html", "text/html"]],
 	["/views.js", ["views.js", "text/javascript"]],
+	["/workspace.js", ["workspace.js", "text/javascript"]],
 	["/desk.js", ["desk.js", "text/javascript"]],
 	["/desk.css", ["desk.css", "text/css"]],
 ]);

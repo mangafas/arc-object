@@ -35,10 +35,8 @@ try {
 	const url = String((await once(server.stdout, "data"))[0]).match(/http:\/\/127\.0\.0\.1:\d+/)[0];
 	browser = await chromium.launch();
 	const page = await browser.newPage();
-	await page.goto(url);
 	const response = page.waitForResponse(r => r.url().endsWith("/api/ask") && r.request().postDataJSON().key === "observation");
-	await page.getByRole("button", {name:"See the 6 questions →"}).click();
-	await page.locator("[data-attempt]").first().click();
+	await page.goto(url);
 	const res = await response;
 	const request = res.request().postDataJSON();
 	const ui = await res.json();

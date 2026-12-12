@@ -26,7 +26,7 @@ def summary(groups, study):
                 wall_ms=total("wall_ms"), estimated_usd=total("cost_estimate"))
 
 
-def group(name, slots):
+def group(name, slots, study):
     attempts = []
     records = []
     for run, item in sorted(slots.items()):
@@ -37,7 +37,7 @@ def group(name, slots):
         records.append(r)
         attempts.append(dict(id=item["id"], run=run, correct=r["correct"], error=r["error"], status=r["status"]))
     failed = sum(map(missed, records))
-    return dict(name=name, attempts=attempts, failed=failed, attempted=sum(map(attempted, records)),
+    return dict(summary([slots], study), name=name, attempts=attempts, failed=failed,
                 recurring=len(slots) > 1 and failed == len(slots))
 
 
@@ -69,7 +69,7 @@ def experiment(left=None, right=None, scope=None, query="", arc=None, **extra):
     counts = dict(all=0, failed=0, recurring=0)
     missed_questions = pair_misses = 0
     for task, spec in tasks.items():
-        groups = {name: group(name, slots) for name, slots in spec["slots"].items()}
+        groups = {name: group(name, slots, study) for name, slots in spec["slots"].items()}
         failed = sum(g["failed"] for g in groups.values())
         questions.append(dict(task=task, question=spec["prompt"], groups=list(groups.values()),
                               failed=failed, attempted=sum(g["attempted"] for g in groups.values())))

@@ -31,4 +31,32 @@ Overview and detail GETs project the same core metadata as find and emit no rece
 
 Run `node --disable-warning=ExperimentalWarning --test test/binding.test.ts` and `npm test`. A temporary home receives a randomly named SQL key and subject by sync after the UI server starts. The actual CLI process, UI HTTP requests and fresh Pi Durable codemode session with a faux provider each discover it by meaning. A disconnected client must fail the same discovery assertion. Tests compare terminal statuses, values, ordering, units, hashes, unique receipts, links, paging, invalid and unlisted requests, variants, a local echo agent and sync failure. The test also executes a copied shell command, checks rendered links, and launches a backed Python key outside the checkout. No remote model is called.
 
-Browser interaction and visual checks belong to the integrated experience pass. The fixture checks the HTTP and rendering paths without automating a browser. This historical slice adds no run-launch operation. Preview, authorization, stable operation ids and recovery for future execution remain with the runs brief. The local UI requires its own origin and JSON for POST. Use only trusted declarations and sources.
+Browser interaction and visual checks belong to the integrated experience pass. The fixture checks the HTTP and rendering paths without automating a browser. The local UI requires its own origin and JSON for POST. Use only trusted declarations and sources.
+
+## Local workbench
+
+Opening a home with the desk declarations enables the same allowlisted
+command in three clients. A normal ask never submits a job. The browser
+copies the exact requests, including the stable operation id, below each
+action. The commands change only the dedicated local home.
+
+| Goal | CLI | Browser | Codemode |
+|---|---|---|---|
+| Preview or list work | `bin/arc ask workbench localRun` | New local run or Run history | `await tools.arc_ask({arc:"workbench",key:"localRun"})` |
+| Submit, resume, cancel, reconcile or rescore | `bin/arc run '{"action":"start","id":"check","pauseAfterOne":true}'` | Confirm the preview or act on a saved run | `await tools.arc_run({input:{action:"start",id:"check",pauseAfterOne:true}})` |
+| Recover status and plan by id | `bin/arc ask workbench localRun '{"id":"check"}'` | Run history | `await tools.arc_ask({arc:"workbench",key:"localRun",args:{id:"check"}})` |
+| Compare results | `bin/arc ask trial.check experiment` | Experiments or a run's results | `await tools.arc_ask({arc:"trial.check",key:"experiment"})` |
+
+Use the same id with action `resume` to finish the example. The operation
+and its provider log are durable even when no client is connected. The
+command also registers a trial arc. A crash between saving and registration
+can leave only the workbench record. Repeating the original command repairs
+the listing. An inspection receipt only identifies the read. The command
+is intentionally separate from `ask` and automatic tool replay.
+
+Run `node --test test/round2.test.ts` for both directions through the HTTP
+surface, real CLI processes and fresh scripted codemode sessions. The test
+compares terminal records and provider calls, including refused requests.
+Python code keys receive the world's data directory and actual subject id.
+They still run with local privileges. Only use trusted declarations and
+variants. A dedicated home does not isolate untrusted code.

@@ -12,6 +12,7 @@ import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { runLocal } from "../harness/local.ts";
 import { askAsync } from "../core/ask.ts";
 import { arcView, overview } from "../core/find.ts";
 export { kindOf } from "../core/find.ts";
@@ -22,6 +23,7 @@ import { REPO_ROOT, type World } from "../core/world.ts";
 const UI = dirname(fileURLToPath(import.meta.url));
 const assets = new Map([
 	["/", ["index.html", "text/html"]],
+	["/views.js", ["views.js", "text/javascript"]],
 	["/desk.js", ["desk.js", "text/javascript"]],
 	["/desk.css", ["desk.css", "text/css"]],
 ]);
@@ -68,9 +70,16 @@ export function startUi(world: World, port = 4747): Promise<string> {
 				const view = arcView(world, decodeURIComponent(url.pathname.slice("/api/arc/".length)));
 				return view ? send(res, 200, view) : send(res, 404, { error: "unknown arc" });
 			}
-			if (req.method === "POST" && url.pathname === "/api/ask") {
+			if (req.method === "POST" && (url.pathname === "/api/ask" || url.pathname === "/api/run")) {
 				if (req.headers.origin !== "http://" + host || req.headers["content-type"]?.split(";")[0] !== "application/json") {
 					return send(res, 403, { error: "expected a same-origin JSON request" });
+				}
+				if (url.pathname === "/api/run") {
+					try {
+						return send(res, 200, await runLocal(world, await body(req)));
+					} catch (error) {
+						return send(res, 400, { error: error instanceof Error ? error.message : String(error) });
+					}
 				}
 				const { arc, key, args, source } = (await body(req)) as { arc: string; key: string; args?: Args; source?: string };
 				if (typeof arc !== "string" || typeof key !== "string" || (source !== undefined && typeof source !== "string")) {

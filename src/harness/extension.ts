@@ -2,7 +2,7 @@
  * The arc extension on Pi Durable: the context object.
  *
  *  - a `working_set` section, rendered by delta (see working-set.ts)
- *  - four tools over the core: arc_hold, arc_drop, arc_ask, arc_wait.
+ *  - arc_hold, arc_drop, arc_ask, arc_wait, plus arc_run in a local desk home.
  *    There is no find tool: finding is `arc_ask` on the `home` arc.
  *  - conversation = session: every conversation is an arc, its id the
  *    conversation's provider session id. Every ask in it leaves a receipt
@@ -18,6 +18,7 @@ import { type Answer, ask, isBackground, render } from "../core/ask.ts";
 import { keyInfo } from "../core/find.ts";
 import type { Args } from "../core/runners.ts";
 import { declare, type World } from "../core/world.ts";
+import { localEnabled, runLocal } from "./local.ts";
 import { type Job, Jobs } from "./jobs.ts";
 import { type HandleForm, renderHeld, renderWorkingSet, WorkingSet, type WorkingSetDoc } from "./working-set.ts";
 
@@ -156,6 +157,19 @@ export function createArcExtension(options: ArcExtensionOptions): Extension {
 		},
 	});
 
+	const run = defineTool({
+		name: "arc_run",
+		description: "Only when asked to run, rescore, resume, reconcile or cancel. Uses the scripted local provider. First inspect workbench with localRun. Supply input with action and stable id. See localRun markdown for the contract.",
+		parameters: obj({ input: map(unknown()) }),
+		structuredOutputSchema: obj({ id: str(), arc: str(), state: str(), result: unknown() }),
+		replay: "unsafe",
+		execute: async ({ input }) => {
+			const result = await runLocal(world, input);
+			const { id, arc, state } = result;
+			return { output: text(JSON.stringify(result)), structuredOutput: { id, arc, state, result } };
+		},
+	});
+
 	const wait = defineTool({
 		name: "arc_wait",
 		description:
@@ -174,7 +188,7 @@ export function createArcExtension(options: ArcExtensionOptions): Extension {
 
 	return defineExtension({
 		name: "arc",
-		tools: [hold, drop, askTool, wait] as ToolRegistration[],
+		tools: [hold, drop, askTool, wait, ...(localEnabled(world) ? [run] : [])] as ToolRegistration[],
 		sections: [
 			section(SECTION, async (input, context) => {
 				// Delta: while the section is in the active transcript, keep it as it is.

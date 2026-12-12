@@ -1,5 +1,7 @@
 {
   "backings": {
+    "localSubjects": { "location": "universes/local" },
+    "studySubjects": { "location": "universes/study" },
     "step4Subjects": { "location": "universes/step4" },
     "deskSources": { "location": "src" },
     "repoSubjects": { "location": "universes/repo" },
@@ -10,6 +12,7 @@
     "arc-core": { "location": "~/code/arc-core" }
   },
   "keys": {
+    "localRun": { "type": "code", "backing": "deskSources" },
     "spikeGuide": { "type": "markdown", "backing": "step4Subjects" },
     "experiment": { "type": "code", "backing": "deskSources" },
     "recordedAttempts": { "type": "code", "backing": "deskSources" },
@@ -27,6 +30,8 @@
     "fetchContext": { "type": "agent", "backing": "arc-core" }
   },
   "populations": {
+    "local": { "backing": "localSubjects", "ids": "*.md", "keys": ["localRun"] },
+    "studies": { "backing": "studySubjects", "ids": "*.json", "keys": ["experiment", "observation"] },
     "step4": { "backing": "step4Subjects", "ids": "*.md", "keys": ["spikeGuide", "experiment", "observation", "recordedAttempts"] },
     "repo": { "backing": "repoSubjects", "ids": "*.md", "keys": ["repoGuide", "syncLogic", "askLogic", "runnerLogic"] },
     "authors": { "backing": "authors", "ids": "*.md", "keys": ["authoring", "draftUniverse"] },

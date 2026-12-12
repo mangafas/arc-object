@@ -168,7 +168,7 @@ function emptyReceipt(arc: string, key: string, args: Args, options: AskOptions)
 }
 
 function context(world: World, backing: BackingDecl | undefined, signal?: AbortSignal) {
-	return { backing, python: world.python, harnesses: world.harnesses, agentTimeoutMs: world.agentTimeoutMs, signal };
+	return { backing, dataDir: world.dataDir, python: world.python, harnesses: world.harnesses, agentTimeoutMs: world.agentTimeoutMs, signal };
 }
 
 /** Whether this ask has to be awaited (an agent key). False when it would be refused. */

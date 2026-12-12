@@ -11,9 +11,10 @@ import { ask, askAsync, isBackground } from "./core/ask.ts";
 import type { Args } from "./core/runners.ts";
 import { sync } from "./core/sync.ts";
 import { closeWorld, openWorld, REPO_ROOT } from "./core/world.ts";
+import { runLocal } from "./harness/local.ts";
 import { startUi } from "./ui/server.ts";
 
-const USAGE = "usage: arc sync [home.json] | arc ui [port] | arc get <arc> | arc ask <arc> <key> [args-json] [--source <file|->]\nDiscover keys with bin/arc ask home find '{\"view\":\"overview\"}'";
+const USAGE = "usage: arc sync [home.json] | arc run <operation-json> | arc ui [port] | arc get <arc> | arc ask <arc> <key> [args-json] [--source <file|->]\nDiscover keys with bin/arc ask home find '{\"view\":\"overview\"}'";
 
 async function main(argv: string[]): Promise<number> {
 	const [command, ...rest] = argv;
@@ -25,6 +26,16 @@ async function main(argv: string[]): Promise<number> {
 	}
 	try {
 		switch (command) {
+			case "run": {
+				try {
+					if (rest.length !== 1) throw new Error(USAGE);
+					console.log(JSON.stringify(await runLocal(world, JSON.parse(rest[0])), null, 2));
+					return 0;
+				} catch (error) {
+					console.error(error instanceof Error ? error.message : String(error));
+					return 2;
+				}
+			}
 			case "sync": {
 				const report = sync(world, rest[0] ?? join(REPO_ROOT, "home.json"));
 				console.log(JSON.stringify(report, null, 2));

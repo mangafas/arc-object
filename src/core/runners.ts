@@ -21,6 +21,7 @@ export interface Harness {
 }
 
 export interface RunContext {
+	dataDir?: string;
 	/** The key's backing, its location already absolute. */
 	backing?: BackingDecl;
 	python: string;
@@ -103,7 +104,7 @@ if not fns:
     raise SystemExit("code key defines no function")
 fn = fns[-1]
 params = inspect.signature(fn).parameters
-offered = dict(req["args"]); offered.setdefault("arc", req["arc"])
+offered = dict(req["args"]); offered["arc"] = req["arc"]
 if any(p.kind is p.VAR_KEYWORD for p in params.values()):
     kwargs = offered
 else:
@@ -115,6 +116,7 @@ sys.stdout.write(json.dumps(fn(**kwargs), sort_keys=True, allow_nan=False))
 const code: Runner = (source, arc, args, ctx) => {
 	const run = spawnSync(ctx.python, ["-I", "-c", BOOTSTRAP], {
 		cwd: ctx.backing?.location,
+		env: ctx.dataDir ? { ...process.env, ARC_DATA_DIR: ctx.dataDir } : process.env,
 		input: JSON.stringify({ source, arc, args }),
 		encoding: "utf-8",
 		timeout: 30_000,

@@ -45,7 +45,14 @@ def read_entries(db, record):
             or any(m["provider"] + "/" + m["model"] != record["model"] for _, m in turns)
             or sum(m["usage"]["input"] for _, m in turns) != record["input_tokens"]):
         raise ValueError("archived model or usage mismatch")
-    result = {"requestId": submission["requestId"], "answerEntry": submission["answer"],
+    system = next(m for _, m in messages if m["role"] == "system")
+    prompt = next((m["content"] for _, m in messages if m["role"] == "user"), None)
+    shown = system["sections"].get("working_set", "").splitlines()
+    keys = {key for line in shown if line.startswith("session-") and ": " in line
+            for key in line.split(": ", 1)[1].split()}
+    result = {"shownKeys": sorted(keys), "tools": [t["name"] for t in system.get("toolsAdded", [])],
+              "promptSha256": sha256(prompt.encode()).hexdigest() if isinstance(prompt, str) else None,
+              "requestId": submission["requestId"], "answerEntry": submission["answer"],
               "thinkingLevel": turns[-1][1].get("thinkingLevel"),
               "toolEntries": [i for i, m in messages if m["role"] == "toolResult"],
               "delivered": None, "gap": "Full tool returns and private context withheld."}
@@ -87,5 +94,5 @@ def trace(snapshot, item):
                                delivery=r["askId"].startswith("deliver:"), variant=r.get("variant", False))
                           for seq, r in rows[:30]]
         return dict(result, status="ok", log=log, receipts=receipts, scorer=score, askCount=len(rows))
-    except (OSError, sqlite3.Error, ValueError, KeyError, IndexError) as exc:
+    except (OSError, sqlite3.Error, ValueError, KeyError, IndexError, StopIteration) as exc:
         return {"status": "unavailable", "gap": str(exc), "scorer": score}

@@ -1,5 +1,7 @@
 {
   "backings": {
+    "step4Subjects": { "location": "universes/step4" },
+    "deskSources": { "location": "src" },
     "repoSubjects": { "location": "universes/repo" },
     "authors": { "location": "author" },
     "arcRepo": { "location": "src/core" },
@@ -8,6 +10,10 @@
     "arc-core": { "location": "~/code/arc-core" }
   },
   "keys": {
+    "spikeGuide": { "type": "markdown", "backing": "step4Subjects" },
+    "experiment": { "type": "code", "backing": "deskSources" },
+    "recordedAttempts": { "type": "code", "backing": "deskSources" },
+    "observation": { "type": "code", "backing": "deskSources" },
     "askLogic": { "backing": "arcRepo", "type": "markdown" },
     "repoGuide": { "backing": "repoSubjects", "type": "markdown" },
     "runnerLogic": { "backing": "arcRepo", "type": "markdown" },
@@ -21,6 +27,7 @@
     "fetchContext": { "type": "agent", "backing": "arc-core" }
   },
   "populations": {
+    "step4": { "backing": "step4Subjects", "ids": "*.md", "keys": ["spikeGuide", "experiment", "observation", "recordedAttempts"] },
     "repo": { "backing": "repoSubjects", "ids": "*.md", "keys": ["repoGuide", "syncLogic", "askLogic", "runnerLogic"] },
     "authors": { "backing": "authors", "ids": "*.md", "keys": ["authoring", "draftUniverse"] },
     "sessions": { "backing": "ctx", "ids": "select id from sessions where deleted_at_ms is null", "keys": ["events", "provider", "spread"] },

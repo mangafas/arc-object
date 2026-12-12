@@ -37,3 +37,58 @@ revision or retry ledger established. The projection withholds private
 thoughts, unrelated tools and notes. Loss of any archive file prevents
 authenticating the set, while run log inspection remains possible.
 Next gate is the author packet after the evidence and binding agree.
+
+## 2026-12-12 · Evidence, binding and E0
+
+- Evidence engineer desk01 → 7fe7480. [Inventory and reproduction](inventory.md).
+  `node src/evidence/reconcile.ts` verified the reviewed historical scorer
+  against the 360 exact scheduled ids. 344 correct, 0 run errors, 30 ask
+  errors. Twenty-six attempts had at least one ask error. The 84 loop ids
+  and 15 pilot ids overlap the main file. No pooling.
+- Platform engineer desk02 → 2ca0eb6. [Binding matrix](binding.md).
+  Coordinator ran `npm test` after integration, 45 passed. This includes
+  the disposable HTTP, CLI and fresh codemode fixture. Browser checks follow.
+  The backed Python runner needed a fixed working directory. An untrusted
+  launch directory could otherwise shadow relative adapter code.
+- Independent design desk06 → 029e790. [Commitment and caps](protocol.md).
+  Regenerated the private plan byte-for-byte before the author received
+  the packet. Its directory is outside this checkout. No campaign or
+  participant run. Budget and campaign spend $0.
+
+## 2026-12-12 · Author and reviewed desk
+
+Coordinator and fresh Codex author /root/author. A0 is the supplied
+arcAuthor at 5908f5a. The exact offline packet from a home holding only
+arcAuthor, ask results, receipts, first.json and choices.md are local under
+`~/.local/share/arc-eval-author/2026-12-12/`. The packet used read-only
+projections of C0 from spike.py, the binding contract and Arc responses
+for authoring, draftUniverse meaning and source. Packet manifest SHA-256
+40ab0911037fddf48725dcc831d62f0045830eac01923e341d00a0fc82d86bfb.
+The fork received only the 03 prompt and packet access instructions. It
+used local shell and Python. Tool restrictions were by instruction, without
+OS isolation. GPT-6 Codex worker settings were inherited. Exact serving
+revision, reasoning usage and worker billing are unknown. This is
+development work, excluded from blind calibration. No external provider
+dispatch, $0 campaign spend.
+
+D0 SHA-256 a5d03928f8c85ad289d3e6b7efe8b7f6d4fcaef8fa3ba84aa501b4e7ce447d01.
+`node trials/desk/check-first.ts` reopens the unedited proposal in a
+disposable home. Reviewed executable sources before use. First draft
+proposed and listed step4Guide, step4Design, step4Stats, step4Pairs,
+step4Rows, step4Trace on step4Spike. All were available. No consumer
+held them during direct validation. Named key collisions with installed
+sources prevented reopening, so reviewed keys have distinct names.
+The first draft scored the recorded 344/360 and joined entry 11. Its
+paired sensitivity check found C/H3 minus C/H2 uncached input +5,524
+tokens over 72 pairs but −31,157 without adapt-6. This is descriptive.
+
+The reviewed condition keeps the author's experiment as one subject,
+preserves row access as recordedAttempts and uses experiment for scheduled
+comparisons and observation for reviewed evidence. See keys/, home.json,
+universes/step4 and src/desk/trace.py. This removes repeated auditing code
+and avoids sending a 500-id hold list on drill-down. The first draft's
+general statistics and paired sensitivity remain available in D0. Diff
+the source maps against first.json for the full intervention. The CLI
+and Arc check starts holding only home. Run `node trials/desk/check.ts`.
+A staged integration ran 46 tests. The next gate is browser acceptance
+and independent review, before adding any source.

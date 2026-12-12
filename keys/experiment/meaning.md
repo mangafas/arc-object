@@ -1,0 +1,3 @@
+Eval Desk · Compare Step 4 conditions, failures, scheduled coverage and input use. Start with {}.
+Read only. Optional {left, right} are distinct arm/form strings from conditions, {scope} is "failed" (default), "recurring" or "all", {query} searches question, project, task, model, cell or attempt id. Filters select task rows in the chosen pair. Totals always cover the full experiment. Recurring means a condition missed every scheduled repeat on that task. Open a repeat with observation {id}.
+input_tokens is uncached. input includes cache reads and writes once. Output includes reasoning. Wall time sums recorded ms. USD is an API-equivalent estimate. The run log cannot prove billing or earlier retries.

@@ -94,5 +94,8 @@ def trace(snapshot, item):
                                delivery=r["askId"].startswith("deliver:"), variant=r.get("variant", False))
                           for seq, r in rows[:30]]
         return dict(result, status="ok", log=log, receipts=receipts, scorer=score, askCount=len(rows))
-    except (OSError, sqlite3.Error, ValueError, KeyError, IndexError, StopIteration) as exc:
+    except OSError:
+        return {"status": "unavailable", "scorer": score,
+                "gap": "Cannot verify the complete results/storage-step4 archive. Only the run log and task definition are confirmed."}
+    except (sqlite3.Error, ValueError, KeyError, IndexError, StopIteration) as exc:
         return {"status": "unavailable", "gap": str(exc), "scorer": score}

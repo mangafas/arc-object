@@ -29,5 +29,6 @@ with tempfile.TemporaryDirectory() as root:
     item = dict(record=row, id="one")
     result = api["trace"](dict(status="ok", attempts=[item]),item)
     assert result["status"] == "unavailable" and not result["scorer"]["available"]
+    assert "complete" in result["gap"] and root not in result["gap"]
 `]);
 });

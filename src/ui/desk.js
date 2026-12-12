@@ -189,7 +189,7 @@ function comparison(data, args, hasGuide) {
 			</table>
 		</div>
 		${hasGuide ? '<details id="guide"><summary>Condition guide</summary></details>' : ""}
-		<div class="note">Input includes cache reads and writes. Elapsed time sums recorded runs. API estimates exclude unknown retries.</div>
+		<div class="note">Totals cover all tasks. Input includes cache reads and writes. Elapsed time sums recorded runs. API estimates exclude unknown retries.</div>
 		<div class="tools">
 			<h2>Tasks <small>${rows.length}</small></h2>
 			<div class="filters">${filters.map(([id, label]) => `<button id="scope-${id}" data-scope="${id}" aria-pressed="${scope === id}">${label}</button>`).join("")}</div>

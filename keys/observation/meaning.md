@@ -1,2 +1,3 @@
-Open one recorded attempt by {id} from experiment. Includes evidence, original score, gaps and replay requirements.
-Read only. trace.status is independent of the run log. Pi entries are harness records. Only reviewed P/adapt deliveries and final text are shown. Up to 30 historical asks are shown with sequence numbers. The inspection receipt is separate. No model calls.
+Open one recorded attempt or study finding by {id} from experiment. Includes evidence, score or verdict and gaps.
+Use arc, snapshot and item.id to identify this observation. Compare only within the same snapshot. item.record.status distinguishes a match, wrong answer, explicit abstention, error or unfinished slot. Check the status and gap even when answer or expected is absent. Durations use milliseconds and token fields count tokens. Missing usage stays unknown.
+Historical trace.status is independent of the run log. Pi entries are harness records. Only reviewed P/adapt deliveries and final text are shown. Up to 30 historical asks are shown with sequence numbers. The inspection receipt is separate. No execution.

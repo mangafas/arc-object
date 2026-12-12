@@ -3,6 +3,7 @@ from contextlib import closing
 from hashlib import sha256
 import json
 import os
+import runpy
 from pathlib import Path
 import sqlite3
 
@@ -99,3 +100,52 @@ def trace(snapshot, item):
                 "gap": "Cannot verify the complete results/storage-step4 archive. Only the run log and task definition are confirmed."}
     except (sqlite3.Error, ValueError, KeyError, IndexError, StopIteration) as exc:
         return {"status": "unavailable", "gap": str(exc), "scorer": score}
+
+
+# The verified Step 4 schedule and names in the condition guide.
+CONDITIONS = {
+    "P/H2": ("Information supplied up front", "The model received precomputed results and a list of available information. It had no tools."),
+    "C/H2": ("Model could run code", "The model could write a script to look up information and combine results."),
+    "T/H2": ("Model could ask directly", "The model could request each piece of information directly."),
+    "C/H1": ("Code with IDs only", "The model could run a script. It initially saw only the IDs of the items."),
+    "C/H3": ("Code with a key guide", "The model could run a script. Each key came with a short description."),
+}
+
+
+def read(arc):
+    s = runpy.run_path("evidence/spike.py")["read_spike"]()
+    meta = {k: v for k, v in s.items() if k not in ("tasks", "attempts")}
+    meta.update(arc=arc, kind="historical", title="Arc object · Step 4",
+                question="How did the way we gave the model information affect its answers?")
+    if s["status"] != "ok":
+        return meta, {}, {}, []
+
+    conditions = {name: dict(name=name, label=label, description=description)
+                  for name, (label, description) in CONDITIONS.items()}
+    tasks = s["tasks"]
+    for task in tasks.values():
+        task["slots"] = {name: dict.fromkeys(range(1, 4)) for name in conditions}
+    for item in s["attempts"]:
+        r = item["record"]
+        name = r["arm"] + "/" + r["handle_form"]
+        slots = tasks[r["task"]]["slots"]
+        if name not in slots or r["run"] not in slots[name]:
+            raise ValueError("attempt outside Step 4 schedule")
+        slots[name][r["run"]] = item
+        # Only the explicit abstentions in the reviewed log. Keep the recorded score.
+        abstained = (r["answer"] or "").casefold() in (
+            "unknown", "cannot determine", "cannot be determined", "cannot be determined from the provided data")
+        r.update(condition=name, status="error" if r["error"] else "correct" if r["correct"]
+                 else "abstained" if abstained else "incorrect")
+
+    count = len(tasks) * len(conditions) * 3
+    complete = len(s["attempts"]) == count
+    explanation = (f"The model answered the same {len(tasks)} questions three times in each of "
+                   f"{len(conditions)} conditions. We checked each answer against a reference answer."
+                   if complete else f"We scheduled three attempts per question under each of {len(conditions)} conditions.")
+    meta.update(snapshot=":".join((meta["importer"], meta["digest"], meta["task_digest"])),
+                state="completed" if complete else "incomplete",
+                models=sorted({x["record"]["model"] for x in s["attempts"]}),
+                at=max((x["record"]["at"] for x in s["attempts"]), default=None),
+                explanation=explanation)
+    return meta, conditions, tasks, s["attempts"]

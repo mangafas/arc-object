@@ -127,3 +127,7 @@
 	#desk .binding { align-items: start; flex-direction: column; gap: 8px; }
 	#desk .intro { margin-top: 15px; }
 }
+#desk .sources h3 { margin-top: 32px; }
+#desk .subset { margin: 18px 0; padding: 14px 18px; background: var(--wash); border-radius: 7px; }
+#desk .subset h3 { margin: 0 0 8px; }
+#desk .subset p { margin: 4px 0; }

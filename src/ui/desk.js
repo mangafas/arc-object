@@ -1,3 +1,17 @@
+// Links contain only a public arc id. Private filters and preview choices stay in history.
+function deskLocation(state) {
+	const arc = state.view === "run" ? "trial." + state.operation : state.arc;
+	return arc ? "#/desk/" + encodeURIComponent(arc) : "#/desk";
+}
+
+function deskSelection(hash) {
+	if (!hash || hash === "#/desk") return {};
+	const match = hash.replaceAll("%3A", ":").match(/^#\/desk\/([A-Za-z0-9_.:-]+)$/);
+	if (!match) return null;
+	const arc = match[1];
+	return arc.startsWith("trial.") ? {view:"run", operation:arc.slice(6)} : {arc};
+}
+
 // History holds the investigation, never an instruction to execute it.
 async function showDesk(parent, state, prior = {}) {
 	const root = document.createElement("div");
@@ -17,14 +31,14 @@ async function showDesk(parent, state, prior = {}) {
 		</nav>
 		<main><p role="status">${state.id ? "Reading the recorded answer…" : "Loading results…"}</p></main>`;
 	const page = $("main", root);
-	const save = () => history.replaceState({desk: state}, "");
+	const save = () => history.replaceState({desk: state}, "", deskLocation(state));
 	const visit = (next, cache, replace) => {
 		if (!root.isConnected) return;
 		if (!replace) {
 			state.focus = document.activeElement?.id;
 			save();
-			history.pushState({desk: next}, "", "#/desk");
-		} else history.replaceState({desk: next}, "");
+			history.pushState({desk: next}, "", deskLocation(next));
+		} else history.replaceState({desk: next}, "", deskLocation(next));
 		showDesk(parent, next, cache);
 	};
 	const inspections = [];
@@ -41,7 +55,7 @@ async function showDesk(parent, state, prior = {}) {
 	const local = args => read({arc:"workbench", key:"localRun", args});
 	const experiment = (arc, args = {}) => read({arc, key:"experiment", args});
 	const arcView = arc => api("/api/arc/" + encodeURIComponent(arc)).catch(() => null);
-	let data, subject, cache = {};
+	let data, subject, currentRun, cache = {};
 	const commands = new Map();
 	const action = (label, input, style = "primary", disabled = false) => {
 		commands.set(input.action, input);
@@ -94,9 +108,11 @@ async function showDesk(parent, state, prior = {}) {
 			return back + previewRun(preview) + action("Start local run", {action:"start", id:state.operation}, "primary", !!preview.missing?.length);
 		}
 		if (view === "run") {
-			const result = await local({id:state.operation});
+			const result = prior.run ?? await local({id:state.operation});
+			if (prior.run) inspections.push(result);
 			const r = result.value;
 			if (!r?.id) return bench + failure(result);
+			currentRun = r;
 			subject = "trial." + r.id;
 			return bench + runResult(r, action);
 		}
@@ -113,7 +129,7 @@ async function showDesk(parent, state, prior = {}) {
 		const ids = found.value;
 		if (!Array.isArray(ids) || !ids.length) return failure(found);
 		const runs = historyResult?.value?.runs ?? [];
-		const active = runs.filter(r => ["running","accepted","interrupted","unknown","failed"].includes(r.state));
+		const active = runs.filter(r => "trial." + r.id !== state.arc && ["running","accepted","interrupted","unknown","failed"].includes(r.state));
 		const available = ids.filter(id => !runs.some(r => "trial." + r.id === id));
 		const issues = historyResult && !historyResult.value?.runs ? '<p role="alert">Run history unavailable</p>' : "";
 		if (view === "catalog") {
@@ -213,9 +229,25 @@ async function showDesk(parent, state, prior = {}) {
 	for (const [i,b] of [...root.querySelectorAll("button")].entries()) b.id ||= "desk-action-" + i;
 	window.scrollTo(0,0);
 	(document.getElementById(state.focus) ?? heading)?.focus();
-	if ($("#poll", page)) setTimeout(() => {
-		if (root.isConnected && !$("[data-run-action]:disabled", page)) visit(state, {}, true);
-	}, 1700);
+	if (currentRun && ["accepted","running","interrupted","unknown"].includes(currentRun.state)) {
+		// Keep a paused tab in sync with other clients. Repaint only on change.
+		const active = !!$("#poll", page);
+		let checks = 0;
+		const check = async () => {
+			if (!root.isConnected || $("[data-run-action]:disabled", page)) return;
+			if (document.hidden) {
+				document.addEventListener("visibilitychange", check, {once:true});
+				return;
+			}
+			const result = await local({id:state.operation});
+			if (!root.isConnected || $("[data-run-action]:disabled", page)) return;
+			if (result.value?.snapshot !== currentRun.snapshot)
+				return visit(state, {run:result}, true);
+			if (active || ++checks < 12) setTimeout(check, active ? 1700 : 5000);
+			else window.addEventListener("focus", check, {once:true});
+		};
+		setTimeout(check, 1700);
+	}
 }
 
 function binding({request, receipt}) {
@@ -233,7 +265,7 @@ function failure({error, receipt, value}, title = "Results unavailable") {
 
 function timestamp(at) {
 	const date = new Date(at);
-	return at && Number.isFinite(+date) ? date.toLocaleString("en-GB", {dateStyle:"medium", timeStyle:"short", timeZone:"UTC"}) + " UTC" : "Time unknown";
+	return at && Number.isFinite(+date) ? date.toLocaleString("en-GB", {dateStyle:"medium", timeStyle:"medium", timeZone:"UTC"}) + " UTC" : "Time unknown";
 }
 
 function list(values = []) {
@@ -321,18 +353,18 @@ function answerPage(d, o, view, work, second) {
 	const study = d.kind === "study";
 	const backLabel = second ? "Back to answer" : study ? "Back to findings" : view === "compare" ? "Back to comparison" : "Back to questions";
 	const paired = second && typeof second !== "string";
-	const evidence = result => `${paired ? `<h3>${esc(result.condition.label)} · Repeat ${esc(result.item.record.run)}</h3>` : ""}
-		${deskViews.evidence(result)}`;
+	const evidence = result => `<section data-for="${esc(result.item.id)}">${paired ? `<h3>${esc(result.condition.label)} · Repeat ${esc(result.item.record.run)}</h3>` : ""}
+		${deskViews.evidence(result)}</section>`;
 	return `<button class="back" data-go="back">← ${backLabel}</button>
 		${study ? meta(d) : ""}<h1 class="prompt">${esc(o.question)}</h1>
 		<div class="${second ? "columns" : ""}">${deskViews.answer(o)}${paired ? deskViews.answer(second) : second || ""}</div>
 		${paired ? '<p>These answers come from the same question. A difference alone cannot tell us why one missed.</p>' : ""}
 		<div class="actions">
 			${!second && !record.correct && match ? `<button class="primary" data-match="${esc(match.id)}">Compare with a match →</button>` : ""}
-			${work && d.kind === "historical" ? '<button data-go="rescore">Check saved answer again</button>' : ""}
+			${work && d.kind === "historical" ? '<button data-go="rescore">Check saved answer again</button><span class="note">Saves a separate judgement · No model call</span>' : ""}
 		</div>
 		${study ? "" : block("Other attempts on this question", repeats(d, groups, record.task, o.item.id))}
-		<div class="${paired ? "columns" : ""}">${evidence(o)}${paired ? evidence(second) : ""}</div>`;
+		<div class="sources">${evidence(o)}${paired ? evidence(second) : ""}</div>`;
 }
 
 function comparison(d, args, guide) {
@@ -373,6 +405,10 @@ function comparison(d, args, guide) {
 			<form id="filter" role="search"><input id="query" type="search" placeholder="Question, model or ID" aria-label="Question, model or ID" value="${esc(args.query)}"><button>Search</button></form>
 		</div>
 		<p class="note" role="status">Showing ${rows.length} of ${esc(t.questions)} questions.${repeated ? " Recurring means every scheduled repeat missed in at least one condition." : ""}</p>
+		${rows.length && rows.length < t.questions ? `<section class="subset">
+			<h3>Matches in the ${rows.length === 1 ? "visible question" : rows.length + " visible questions"}</h3>
+			${d.visible.map(c => `<p>${esc(conditions.find(item => item.name === c.name).label)} · <b>${esc(c.correct)} of ${esc(c.attempted)} attempts</b>${c.scheduled !== c.attempted ? " · " + esc(c.scheduled) + " scheduled" : ""}</p>`).join("")}
+		</section>` : ""}
 		${rows.map(row => `<section class="entry"><h3>${esc(row.question)}</h3>${repeats(d,[row.left,row.right],row.task)}</section>`).join("")
 			|| '<p>No matching questions. <button data-scope="reset">Show all questions</button></p>'}`;
 }
@@ -409,7 +445,7 @@ function runLink(id, label) {
 function historyRows(runs) {
 	return runs.map(r => `<div class="entry">
 		${runLink(r.id, (r.kind === "rescore" ? "Saved answer check" : "Local scripted run") + " · " + r.state + " →")}
-		<div class="note">${timestamp(r.at)} · ${esc(r.completed)} of ${esc(r.scheduled)} finished · ${esc(r.errors)} errors</div>
+		<div class="note">${timestamp(r.at)} · ${esc(r.completed)} of ${esc(r.scheduled)} finished · ${esc(r.errors)} execution ${r.errors === 1 ? "error" : "errors"}</div>
 		${block("Operation ID", "<code>" + esc(r.id) + "</code>")}</div>`).join("") || "<p>No local runs yet.</p>";
 }
 
@@ -421,8 +457,8 @@ function runResult(r, action) {
 	const pending = r.scheduled - r.completed;
 	const control = (label, actionName, style) => action(label, {action:actionName, id}, style);
 	return `<h1>${rescore ? "Saved answer check" : "Local scripted run"} · ${esc(state)}</h1>
-		<p class="intro" role="status">${esc(r.completed)} of ${esc(r.scheduled)} ${rescore ? "checks" : "attempts"} finished ·
-			${esc(r.calls ?? "Unknown")} provider calls · $${esc(r.plan?.maxSpend)} maximum spend</p>
+		<p class="intro" role="status">${esc(r.completed)} of ${esc(r.scheduled)} ${rescore ? "check" : "attempts"} finished ·
+			${esc(r.calls ?? "Unknown")} ${rescore ? "provider" : "local script"} ${r.calls === 1 ? "call" : "calls"} · $${esc(r.plan?.maxSpend)} maximum spend</p>
 		${running ? '<p id="poll">Checking progress automatically. You can leave and return from Run history.</p>' : ""}
 		${r.error || r.errors ? `<p role="alert">${esc(r.error || r.errors + " execution errors")}</p>` : ""}
 		${state === "failed" && pending ? `<p>${pending} unfinished. Start a separate run to try again.</p>` : ""}
@@ -438,6 +474,10 @@ function runResult(r, action) {
 			<p>Original judgement · ${verdict(j.original)}<br>New judgement · ${verdict(j.updated)}</p>` : ""}
 		${rescore ? "" : `<p>Scripted answers check the desk. They cannot tell us how a model performs.</p>
 			<button class="${pending ? "" : "primary"}" data-open="${esc("trial." + id)}">Review answers and compare conditions →</button>`}
-		<p><button id="refresh-run" data-go="refresh">Refresh status</button></p>
+		<p><button id="refresh-run" data-go="refresh">Refresh status</button> · Checked ${esc(timestamp(Date.now()))}</p>
+		${!rescore && r.completed ? block("Saved attempts · " + r.completed, r.attempts.filter(a => a.ended).map(a =>
+			`<section class="entry"><b>${esc(a.question)} · ${esc(a.condition)}</b>
+				<p>${esc(deskViews.status(a.status,"local"))} · ${esc(a.answer ?? a.error)} · Expected ${esc(a.reference)}</p>
+				<p class="note">Finished ${timestamp(a.ended)} · <code>${esc(a.id)}</code></p></section>`).join("")) : ""}
 		${block("Operation ID, plan and events", raw(r))}`;
 }

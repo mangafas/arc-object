@@ -424,11 +424,12 @@ async function route() {
 	if (current !== navigation) return;
 	const available = overviewData.keys.some(k => k.key === "experiment" && k.type === "code" && k.listedBy);
 	$("#desk-link").hidden = !available;
-	const desk = available && (!location.hash || location.hash === "#/desk");
+	const selection = deskSelection(location.hash);
+	const desk = available && selection !== null;
 	$("#browser").hidden = desk;
 	$("#desk").hidden = !desk;
 	document.title = desk ? "Eval Desk · Arc" : "arc-object";
-	if (desk) return showDesk($("#desk"), history.state?.desk ?? {});
+	if (desk) return showDesk($("#desk"), history.state?.desk ?? selection);
 	const m = location.hash.match(/^#\/arc\/(.+)$/);
 	if (m) await arcPage(decodeURIComponent(m[1]));
 	else landing();

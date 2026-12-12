@@ -77,6 +77,13 @@ try {
 	assert.equal(await answer.nth(1).getAttribute("data-status"),"correct");
 	assert.equal(await answer.nth(1).locator("pre").last().textContent(),"1635");
 	await page.setViewportSize(desktop);
+	const sections = page.locator(".sources [data-for]");
+	for (const i of [0,1]) {
+		assert.equal(await sections.nth(i).getAttribute("data-for"),await answer.nth(i).getAttribute("data-id"));
+		assert.equal(await sections.nth(i).locator(":scope > h3").textContent(),await answer.nth(i).locator("h3").textContent());
+		const [label,detail] = await Promise.all([":scope > h3",".evidence"].map(s => sections.nth(i).locator(s).boundingBox()));
+		assert.ok(label.y < detail.y && Math.abs(label.x - detail.x) < 1);
+	}
 	await screen("paired");
 	assert.equal(asks.filter(a => a.value?.item?.line === 91).length,1);
 	await button("Eval Desk").click();
@@ -90,6 +97,9 @@ try {
 	await button("Recurring").click();
 	await page.locator('[data-scope="recurring"][aria-pressed="true"]').waitFor();
 	assert.equal(await page.locator("#desk .entry").count(), 5);
+	await wait("0 of 15 attempts");
+	await wait("15 of 15 attempts");
+	await screen("filtered");
 	await page.getByLabel("Right condition").selectOption({label:"Code with a key guide"});
 	const correct = button("adapt-1 · Code with a key guide · repeat 1 · Matched");
 	await correct.waitFor();
@@ -184,7 +194,9 @@ try {
 	client.on("pageerror",e => errors.push(e.message));
 	await client.goto(url);
 	await client.getByRole("button",{name:"Local scripted run · interrupted →"}).first().click();
-	await client.reload();
+	assert.equal(client.url(),page.url());
+	await client.goto("about:blank");
+	await client.goto(page.url());
 	await client.getByRole("button",{name:"Resume run"}).click();
 	await client.getByText("Local scripted run · completed").waitFor();
 	await client.getByText("4 of 4 attempts finished").waitFor();
@@ -197,6 +209,9 @@ try {
 	await client.locator("[data-attempt]").first().click();
 	await client.getByText("Incorrect answer").first().waitFor();
 	await client.close();
+	await page.bringToFront();
+	await page.getByText("Local scripted run · completed").waitFor({timeout:10000});
+	assert.equal(commands.length,3);
 	await button("+ New local run").click();
 	await page.locator("#pause").check();
 	await button("Start local run").click();

@@ -94,5 +94,7 @@ def experiment(left=None, right=None, scope=None, query="", arc=None, **extra):
         rows.sort(key=lambda x: (-max(x["left"]["failed"], x["right"]["failed"] if x["right"] else 0), x["task"]))
     all_totals.update(questions=len(tasks), missedQuestions=None if study else missed_questions)
     pair_totals.update(questions=len(tasks), missedQuestions=None if study else pair_misses)
-    return dict(result, totals=all_totals, conditions=list(conditions.values()), questions=questions,
+    visible = [dict(name=name, **summary([tasks[row["task"]]["slots"][name] for row in rows], study))
+               for name in pair]
+    return dict(result, visible=visible, totals=all_totals, conditions=list(conditions.values()), questions=questions,
                 left=left, right=right, scope=scope, scopeCounts=counts, pairTotals=pair_totals, rows=rows)

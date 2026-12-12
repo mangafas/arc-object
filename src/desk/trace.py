@@ -104,11 +104,11 @@ def trace(snapshot, item):
 
 # The verified Step 4 schedule and names in the condition guide.
 CONDITIONS = {
-    "P/H2": ("Information supplied up front", "The model received precomputed results and a list of available information. It had no tools."),
+    "P/H2": ("Information supplied up front", "The plan was to supply results up front, with no tools for looking up more information."),
     "C/H2": ("Model could run code", "The model could write a script to look up information and combine results."),
     "T/H2": ("Model could ask directly", "The model could request each piece of information directly."),
-    "C/H1": ("Code with IDs only", "The model could run a script. It initially saw only the IDs of the items."),
-    "C/H3": ("Code with a key guide", "The model could run a script. Each key came with a short description."),
+    "C/H1": ("Code with IDs only", "The plan allowed scripts and listed only the item IDs at the start."),
+    "C/H3": ("Code with a key guide", "The plan allowed scripts and included a short description of each key."),
 }
 
 

@@ -40,6 +40,7 @@ var deskViews = (() => {
 		return `<section class="answer" data-id="${esc(item.id)}" data-kind="${esc(kind)}" data-status="${esc(r.status)}">
 			<h3>${esc(condition?.label ?? r.condition ?? r.task)}${!study && r.run ? " · Repeat " + esc(r.run) : ""}</h3>
 			${condition?.description ? `<p class="description">${esc(condition.description)}</p>` : ""}
+			${kind === "historical" && trace?.status === "unavailable" ? `<p class="gap">Trace unavailable · The condition describes the plan. Actual delivery cannot be verified. ${esc(trace.gap)}</p>` : ""}
 			<p class="verdict">${esc(status(r.status, kind))}</p>
 			<div class="answers">${field(study ? "Criterion" : "Expected", expected)}${field(study ? "Observation" : "Observed", observed)}</div>
 			${r.error ? `<p class="bad">${esc(r.error)}</p>` : ""}
@@ -83,7 +84,7 @@ var deskViews = (() => {
 		const {item, trace, kind} = data;
 		const r = item?.record;
 		if (!r) return '<p class="gap">No evidence recorded.</p>';
-		const gap = kind === "study" || !trace?.gap ? "" : `<p class="gap">${kind === "historical" && trace.status !== "ok" ? "Trace unavailable · " : ""}${esc(trace.gap)}</p>`;
+		const gap = kind === "study" || (kind === "historical" && trace?.status === "unavailable") || !trace?.gap ? "" : `<p class="gap">${esc(trace.gap)}</p>`;
 		const body = kind === "historical" && trace?.scorer && data.replay ? historical(data) :
 			(kind === "local" ? list(r.evidence) : "") + details("Provenance & record", meta({
 				Identity: item.id, Source: data.source, Snapshot: data.snapshot,

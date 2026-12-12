@@ -43,6 +43,8 @@ try {
 	const request = res.request().postDataJSON();
 	const ui = await res.json();
 	await page.getByText("Trace unavailable", {exact:false}).waitFor();
+	await page.locator(".answer").getByText("Actual delivery cannot be verified.", {exact:false}).waitFor();
+	assert.doesNotMatch(await page.locator(".answer").innerText(), /The model received precomputed/);
 	await page.screenshot({path:join(output, "gap.png"), fullPage:true});
 	const cli = spawnSync("bin/arc", ["ask", request.arc, request.key, JSON.stringify(request.args)], {encoding:"utf8"});
 	assert.deepEqual(JSON.parse(cli.stdout), ui.value);

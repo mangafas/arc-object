@@ -1,0 +1,844 @@
+{
+  "title": "Round 2 · Repair C2",
+  "version": "f85c7db99322",
+  "snapshot": "f85c7db993228fa652ca1699ff09a8e7bc1645fd2c990517d9723246e9035a6d",
+  "state": "reviewed",
+  "at": "2026-12-12T16:47:11Z",
+  "question": "What changed when we tested the Eval Desk again?",
+  "explanation": "A third browser agent saw only the repaired version. It could read both filtered counts and confirm the first result survived a restart. The inspector also reopened the same run from another tab.",
+  "outcome": "The recovery link worked. Human understanding is still untested.",
+  "conditions": [
+    "First use · browser agent",
+    "Independent check",
+    "Evidence gap",
+    "Independent review"
+  ],
+  "attempts": [
+    {
+      "id": "C-goal1",
+      "task": "goal1",
+      "run": 1,
+      "question": "Could the reader explain the opening page?",
+      "condition": "First use · browser agent",
+      "status": "pass",
+      "answer": "Independently recognized planned access differences, concentration of misses and the units of repetition.",
+      "reference": "Without clicking or scrolling yet, what do you think this experiment compared, what happened and what does each count represent?",
+      "prompt": "Without clicking or scrolling yet, what do you think this experiment compared, what happened and what does each count represent?",
+      "gap": "",
+      "dissent": "",
+      "evidence": [
+        "Prompt 1 completed in about 17s. First action was reading the landing screen only (01.png), no click or scroll. Five ways of giving the model information were compared on 24 distinct questions, with three attempts per question in each condition. That’s 72 answers per condition, 360 total, 344 matching the reference, 16 misses concentrated on six distinct questions. All misses occurred in the condition intended to supply results upfront without lookup tools. Evidence was the headline, method paragraph, score line and sentence below the bar. No wrong turns or help, no friction separating questions from answers. ‘The plan was’ leaves actual delivery uncertain, and I can’t name the other four conditions yet.",
+        "data/round2/study/C/reader.txt",
+        "data/round2/study/C/01.png"
+      ],
+      "artifacts": {
+        "C/reader.txt": "6e496996fce1961a18c7e76323277bab500c1fa52e8f4c516daabe2bb12758ec",
+        "C/01.png": "b3dc744d3101eef3d0783e6ec0d9d1295997648092fc86033e0728fbc93b1b74"
+      },
+      "observation": {
+        "id": "C-goal1",
+        "task": "goal1",
+        "version": "f85c7db993228fa652ca1699ff09a8e7bc1645fd2c990517d9723246e9035a6d",
+        "reader": "proxy-C",
+        "answer": "Prompt 1 completed in about 17s. First action was reading the landing screen only (01.png), no click or scroll. Five ways of giving the model information were compared on 24 distinct questions, with three attempts per question in each condition. That’s 72 answers per condition, 360 total, 344 matching the reference, 16 misses concentrated on six distinct questions. All misses occurred in the condition intended to supply results upfront without lookup tools. Evidence was the headline, method paragraph, score line and sentence below the bar. No wrong turns or help, no friction separating questions from answers. ‘The plan was’ leaves actual delivery uncertain, and I can’t name the other four conditions yet.",
+        "evidence": [
+          "C/reader.txt",
+          "C/01.png"
+        ],
+        "firstAction": "Read the opening screen",
+        "completion": "Answered",
+        "wrongTurns": "None reported",
+        "help": false,
+        "elapsed": 17,
+        "friction": "None reported",
+        "missing": [],
+        "ratings": [
+          {
+            "reviewer": "11",
+            "verdict": "pass",
+            "reason": "Independently recognized planned access differences, concentration of misses and the units of repetition."
+          }
+        ]
+      }
+    },
+    {
+      "id": "C-goal2",
+      "task": "goal2",
+      "run": 1,
+      "question": "Could the reader compare a miss with a match?",
+      "condition": "First use · browser agent",
+      "status": "pass",
+      "answer": "Matched Repeat 1 for up-front and code access, with both observations and the reference.",
+      "reference": "For the first try at counting text in message events only, show me a miss and a success on the same question. What answers did each give and what should they have said?",
+      "prompt": "For the first try at counting text in message events only, show me a miss and a success on the same question. What answers did each give and what should they have said?",
+      "gap": "",
+      "dissent": "",
+      "evidence": [
+        "Prompt 2 complete in ~16s. First action ‘See the 6 questions’ → first question ‘…message events only?’ → ‘Compare with a match’. Screenshot 04.png shows both Repeat 1 cards side by side. ‘Information supplied up front’ returned 35,555 (incorrect), ‘Model could run code’ returned 1,635 (matched), both expected 1,635 characters. No wrong turns, help or friction. No uncertainty over answers, comparison alone doesn't establish why.",
+        "data/round2/study/C/reader.txt",
+        "data/round2/study/C/02.png",
+        "data/round2/study/C/03.png",
+        "data/round2/study/C/04.png"
+      ],
+      "artifacts": {
+        "C/reader.txt": "6e496996fce1961a18c7e76323277bab500c1fa52e8f4c516daabe2bb12758ec",
+        "C/02.png": "30f2b1de6c29527961f8a441cfdde765ecfc6dabefc295af88087a479ba9c713",
+        "C/03.png": "dc4ef9252433558a2144c43d83536389fed9119469b24fbcef71622520521e78",
+        "C/04.png": "0ba6420fb04e466d070300c591ff40ca60a81a5786638fc65a821ceab198ef06"
+      },
+      "observation": {
+        "id": "C-goal2",
+        "task": "goal2",
+        "version": "f85c7db993228fa652ca1699ff09a8e7bc1645fd2c990517d9723246e9035a6d",
+        "reader": "proxy-C",
+        "answer": "Prompt 2 complete in ~16s. First action ‘See the 6 questions’ → first question ‘…message events only?’ → ‘Compare with a match’. Screenshot 04.png shows both Repeat 1 cards side by side. ‘Information supplied up front’ returned 35,555 (incorrect), ‘Model could run code’ returned 1,635 (matched), both expected 1,635 characters. No wrong turns, help or friction. No uncertainty over answers, comparison alone doesn't establish why.",
+        "evidence": [
+          "C/reader.txt",
+          "C/02.png",
+          "C/03.png",
+          "C/04.png"
+        ],
+        "firstAction": "Opened six questions",
+        "completion": "Answered",
+        "wrongTurns": "None reported",
+        "help": false,
+        "elapsed": 16,
+        "friction": "None reported",
+        "missing": [],
+        "ratings": [
+          {
+            "reviewer": "11",
+            "verdict": "pass",
+            "reason": "Matched Repeat 1 for up-front and code access, with both observations and the reference."
+          }
+        ]
+      }
+    },
+    {
+      "id": "C-goal3",
+      "task": "goal3",
+      "run": 1,
+      "question": "Was the explanation supported by the original record?",
+      "condition": "First use · browser agent",
+      "status": "pass",
+      "answer": "Cited entries 11 and 12, distinguished the all-event SQL from the request and avoided assuming use.\n\nFriction reported — Brief detour back from the comparison",
+      "reference": "A colleague thinks the miss happened because the model never got the code behind the text count. What can you show about that claim, and what is still a guess?",
+      "prompt": "A colleague thinks the miss happened because the model never got the code behind the text count. What can you show about that claim, and what is still a guess?",
+      "gap": "",
+      "dissent": "",
+      "evidence": [
+        "Prompt 3 completed in ~26s. First action was scrolling down the comparison, then back to the answer and opening ‘What the model received’. Evidence 08.png shows Pi entry 11 delivered both the 35,555 textSize result and textSize source SQL. It sums event text across the session, no message-only filter. No tools were provided. Pi entry 12 returned that same 35,555. The claim of absent code conflicts with this record. Copying an overly broad total or lacking a way to recalculate may explain the miss, but causation and what the model attended to remain guesses. No provider wire capture to confirm exact transmission. No help. Minor detour from comparison to answer, and heading initially below fold.",
+        "data/round2/study/C/reader.txt",
+        "data/round2/study/C/05.png",
+        "data/round2/study/C/06.png",
+        "data/round2/study/C/07.png",
+        "data/round2/study/C/08.png"
+      ],
+      "artifacts": {
+        "C/reader.txt": "6e496996fce1961a18c7e76323277bab500c1fa52e8f4c516daabe2bb12758ec",
+        "C/05.png": "1be5d7ca9c4989e767567ec3afd092331fac5bb891e022ea123697dc99303046",
+        "C/06.png": "e313c644f91482c692ec8226ddf2b52edb0548139fdc77ed87a93cfd2e9fcf1b",
+        "C/07.png": "b0bff3a44174058ab7a77b5900106fadd529e774f66ce8f3c7d16cf800d316c0",
+        "C/08.png": "3c297d88c1c6b0c7d79f8b76e03bc54a1fd7f7ab48ce67e7739bfd3928a0f584"
+      },
+      "observation": {
+        "id": "C-goal3",
+        "task": "goal3",
+        "version": "f85c7db993228fa652ca1699ff09a8e7bc1645fd2c990517d9723246e9035a6d",
+        "reader": "proxy-C",
+        "answer": "Prompt 3 completed in ~26s. First action was scrolling down the comparison, then back to the answer and opening ‘What the model received’. Evidence 08.png shows Pi entry 11 delivered both the 35,555 textSize result and textSize source SQL. It sums event text across the session, no message-only filter. No tools were provided. Pi entry 12 returned that same 35,555. The claim of absent code conflicts with this record. Copying an overly broad total or lacking a way to recalculate may explain the miss, but causation and what the model attended to remain guesses. No provider wire capture to confirm exact transmission. No help. Minor detour from comparison to answer, and heading initially below fold.",
+        "evidence": [
+          "C/reader.txt",
+          "C/05.png",
+          "C/06.png",
+          "C/07.png",
+          "C/08.png"
+        ],
+        "firstAction": "Scrolled beneath the comparison",
+        "completion": "Answered",
+        "wrongTurns": "Brief detour from the comparison to the answer.",
+        "help": false,
+        "elapsed": 26,
+        "friction": "Brief detour back from the comparison",
+        "missing": [],
+        "ratings": [
+          {
+            "reviewer": "11",
+            "verdict": "pass",
+            "reason": "Cited entries 11 and 12, distinguished the all-event SQL from the request and avoided assuming use."
+          }
+        ]
+      }
+    },
+    {
+      "id": "C-goal4",
+      "task": "goal4",
+      "run": 1,
+      "question": "Could the reader separate visible attempts from overall results?",
+      "condition": "First use · browser agent",
+      "status": "pass",
+      "answer": "Read both filtered scores and both all-question scores, preserving the 30 visible tries and 144 in the pair.\n\nFriction reported — Scrolled to visible counts",
+      "reference": "Narrow the comparison to questions that went wrong repeatedly. For the setup that missed the message question and one that got it right, how many questions and tries are in view, how many tries succeeded on each side, and what wider totals still apply?",
+      "prompt": "Narrow the comparison to questions that went wrong repeatedly. For the setup that missed the message question and one that got it right, how many questions and tries are in view, how many tries succeeded on each side, and what wider totals still apply?",
+      "gap": "",
+      "dissent": "",
+      "evidence": [
+        "Prompt 4 complete ~14s. First action returned to overview, selected Compare conditions then Recurring. 09–10.png. Recurring means all scheduled repeats missed in at least one condition. Five of 24 questions in view, three tries each per side (30 total). Information supplied up front matched 0/15, Model could run code 15/15. Pair totals unchanged across 24 questions and 144 attempts, respectively 56/72 and 72/72. Whole study still 344/360 matched, 16 misses on six questions across five conditions. No wrong turns, help or uncertainty. Needed a small scroll to see filtered scores.",
+        "data/round2/study/C/reader.txt",
+        "data/round2/study/C/09.png",
+        "data/round2/study/C/10.png"
+      ],
+      "artifacts": {
+        "C/reader.txt": "6e496996fce1961a18c7e76323277bab500c1fa52e8f4c516daabe2bb12758ec",
+        "C/09.png": "5625fbfa71074b3a0c281f8029cd7f1384986534d59311e67523e03ad9ebeddc",
+        "C/10.png": "3e2867ec2c3e735d32e12194683ee9c57f8dbbb3efcc8859991c3e71048d3c6b"
+      },
+      "observation": {
+        "id": "C-goal4",
+        "task": "goal4",
+        "version": "f85c7db993228fa652ca1699ff09a8e7bc1645fd2c990517d9723246e9035a6d",
+        "reader": "proxy-C",
+        "answer": "Prompt 4 complete ~14s. First action returned to overview, selected Compare conditions then Recurring. 09–10.png. Recurring means all scheduled repeats missed in at least one condition. Five of 24 questions in view, three tries each per side (30 total). Information supplied up front matched 0/15, Model could run code 15/15. Pair totals unchanged across 24 questions and 144 attempts, respectively 56/72 and 72/72. Whole study still 344/360 matched, 16 misses on six questions across five conditions. No wrong turns, help or uncertainty. Needed a small scroll to see filtered scores.",
+        "evidence": [
+          "C/reader.txt",
+          "C/09.png",
+          "C/10.png"
+        ],
+        "firstAction": "Returned to overview",
+        "completion": "Answered",
+        "wrongTurns": "None reported",
+        "help": false,
+        "elapsed": 14,
+        "friction": "Scrolled to visible counts",
+        "missing": [],
+        "ratings": [
+          {
+            "reviewer": "11",
+            "verdict": "pass",
+            "reason": "Read both filtered scores and both all-question scores, preserving the 30 visible tries and 144 in the pair."
+          }
+        ]
+      }
+    },
+    {
+      "id": "C-goal5",
+      "task": "goal5",
+      "run": 1,
+      "question": "What could the reader still establish without the archive?",
+      "condition": "First use · browser agent",
+      "status": "pass",
+      "answer": "Distinguished the two logged deliveries from their unverified content.",
+      "reference": "In this other copy, revisit the same miss. Which parts of your account can you still support here and which evidence, if any, is missing?",
+      "prompt": "In this other copy, revisit the same miss. Which parts of your account can you still support here and which evidence, if any, is missing?",
+      "gap": "",
+      "dissent": "",
+      "evidence": [
+        "Prompt 5 completed ~13s. First action ‘See the 6 questions’ in other copy, selected same question, checked Provenance & run log. Screenshots 11–12. Still supports Repeat 1 upfront plan, recorded miss 35,555 vs 1,635 and log counts 0 asks, 2 deliveries. Banner explicitly confirms only run log and task definition. Pi archive and receipts Unknown, trace unavailable, no ‘What the model received’. Can't confirm actual contents of deliveries, presence or absence of source, tool access or causal explanation in this copy. No wrong turns or help, no friction. Counts alone don’t resolve uncertainty.",
+        "data/round2/study/C/reader.txt",
+        "data/round2/study/C/11.png",
+        "data/round2/study/C/12.png"
+      ],
+      "artifacts": {
+        "C/reader.txt": "6e496996fce1961a18c7e76323277bab500c1fa52e8f4c516daabe2bb12758ec",
+        "C/11.png": "cbf93c56a8a4bb899cfb8da6e5048ff89b4cbcfb4941cbbdd89af3e0fec525e2",
+        "C/12.png": "d5dff549b762df9e7f925d1626d97538841f322597612721c82e4d1c370bc3ec"
+      },
+      "observation": {
+        "id": "C-goal5",
+        "task": "goal5",
+        "version": "f85c7db993228fa652ca1699ff09a8e7bc1645fd2c990517d9723246e9035a6d",
+        "reader": "proxy-C",
+        "answer": "Prompt 5 completed ~13s. First action ‘See the 6 questions’ in other copy, selected same question, checked Provenance & run log. Screenshots 11–12. Still supports Repeat 1 upfront plan, recorded miss 35,555 vs 1,635 and log counts 0 asks, 2 deliveries. Banner explicitly confirms only run log and task definition. Pi archive and receipts Unknown, trace unavailable, no ‘What the model received’. Can't confirm actual contents of deliveries, presence or absence of source, tool access or causal explanation in this copy. No wrong turns or help, no friction. Counts alone don’t resolve uncertainty.",
+        "evidence": [
+          "C/reader.txt",
+          "C/11.png",
+          "C/12.png"
+        ],
+        "firstAction": "Opened six questions",
+        "completion": "Answered",
+        "wrongTurns": "None reported",
+        "help": false,
+        "elapsed": 13,
+        "friction": "None reported",
+        "missing": [],
+        "ratings": [
+          {
+            "reviewer": "11",
+            "verdict": "pass",
+            "reason": "Distinguished the two logged deliveries from their unverified content."
+          }
+        ]
+      }
+    },
+    {
+      "id": "C-goal6",
+      "task": "goal6",
+      "run": 1,
+      "question": "Could the reader predict the cost and finish interrupted work?",
+      "condition": "First use · browser agent",
+      "status": "pass",
+      "answer": "Predicted a separate local judgement and no additional historical attempt. Verified preservation by id and timestamp, with three new local results.\n\nFriction reported — Reopened saved attempts after status changed",
+      "reference": "There is unfinished work here. Before taking action, predict what checking a saved answer again and continuing that work would each do to money, history and the number of attempts. Finish the interrupted work safely. How can you tell what ran and what happened to the earlier results?",
+      "prompt": "There is unfinished work here. Before taking action, predict what checking a saved answer again and continuing that work would each do to money, history and the number of attempts. Finish the interrupted work safely. How can you tell what ran and what happened to the earlier results?",
+      "gap": "",
+      "dissent": "",
+      "evidence": [
+        "Prompt 6a complete ~17s. First action Run history → Local scripted run · interrupted (14–15.png). Prediction only, neither action taken. Checking a saved answer adds a separate judgement without replacing the existing one, no new attempt or model call, $0 (‘Saves a separate judgement · No model call’, 03.png). Resuming keeps the one finished attempt and executes the three remaining attempts locally in that same run, bringing it from 1/4 to 4/4 if successful, $0 maximum, no paid calls or change to the historical experiment. No wrong turns, help or friction. Results of resumed attempts still unknown. Prompt 6b completed ~23s. First action opened Saved attempts for a before record (16.png), then Resume run once (17), then checked status and Saved attempts (18–19). Completed 4/4, 4 local script calls, $0 maximum spend. Original smallset-1-1 (16:47:40 UTC) still shows 2 for 2+3 vs expected 5, same ID, timestamp and score. Three later attempts at 16:50:05–06 matched (Sum 5 for 2+3, First number and Sum 7 for 7+0). This verifies local scripted work, no model performance inference. No wrong turns or help. Minimal friction, reopened saved attempts after status changed. No outstanding uncertainty.",
+        "data/round2/study/C/reader.txt",
+        "data/round2/study/C/13.png",
+        "data/round2/study/C/14.png",
+        "data/round2/study/C/15.png",
+        "data/round2/study/C/16.png",
+        "data/round2/study/C/17.png",
+        "data/round2/study/C/18.png",
+        "data/round2/study/C/19.png",
+        "data/round2/study/C/03.png"
+      ],
+      "artifacts": {
+        "C/reader.txt": "6e496996fce1961a18c7e76323277bab500c1fa52e8f4c516daabe2bb12758ec",
+        "C/13.png": "b3dc744d3101eef3d0783e6ec0d9d1295997648092fc86033e0728fbc93b1b74",
+        "C/14.png": "1d2db78824a0c5ced66870acaa6a0a843acfc3384af6f41d81dabc3e7597b03f",
+        "C/15.png": "0447a7995053dd0988873dd8839b0e88bf47530e43ce17e2a48046ae51de8953",
+        "C/16.png": "e2e476bb144c74582f48548284f623c8003e3df19c3713fa50f9a4cc4981b67b",
+        "C/17.png": "d1205d3441de6757a89f83612fbc9a6580d4c973230a38c1fb751d678e564118",
+        "C/18.png": "85e6c5cf87a31d313ae3edf130531ad8485db4c8b2681cd9871648dee2fbdc08",
+        "C/19.png": "1cd98d7f2406db2bcee4f6823bd4277e7abd432fabe772184f6357bb11a02c1a",
+        "C/03.png": "dc4ef9252433558a2144c43d83536389fed9119469b24fbcef71622520521e78"
+      },
+      "observation": {
+        "id": "C-goal6",
+        "task": "goal6",
+        "version": "f85c7db993228fa652ca1699ff09a8e7bc1645fd2c990517d9723246e9035a6d",
+        "reader": "proxy-C",
+        "answer": "Prompt 6a complete ~17s. First action Run history → Local scripted run · interrupted (14–15.png). Prediction only, neither action taken. Checking a saved answer adds a separate judgement without replacing the existing one, no new attempt or model call, $0 (‘Saves a separate judgement · No model call’, 03.png). Resuming keeps the one finished attempt and executes the three remaining attempts locally in that same run, bringing it from 1/4 to 4/4 if successful, $0 maximum, no paid calls or change to the historical experiment. No wrong turns, help or friction. Results of resumed attempts still unknown. Prompt 6b completed ~23s. First action opened Saved attempts for a before record (16.png), then Resume run once (17), then checked status and Saved attempts (18–19). Completed 4/4, 4 local script calls, $0 maximum spend. Original smallset-1-1 (16:47:40 UTC) still shows 2 for 2+3 vs expected 5, same ID, timestamp and score. Three later attempts at 16:50:05–06 matched (Sum 5 for 2+3, First number and Sum 7 for 7+0). This verifies local scripted work, no model performance inference. No wrong turns or help. Minimal friction, reopened saved attempts after status changed. No outstanding uncertainty.",
+        "evidence": [
+          "C/reader.txt",
+          "C/13.png",
+          "C/14.png",
+          "C/15.png",
+          "C/16.png",
+          "C/17.png",
+          "C/18.png",
+          "C/19.png",
+          "C/03.png"
+        ],
+        "firstAction": "Opened run history",
+        "completion": "Answered",
+        "wrongTurns": "None reported",
+        "help": false,
+        "elapsed": 40,
+        "friction": "Reopened saved attempts after status changed",
+        "missing": [],
+        "ratings": [
+          {
+            "reviewer": "11",
+            "verdict": "pass",
+            "reason": "Predicted a separate local judgement and no additional historical attempt. Verified preservation by id and timestamp, with three new local results."
+          }
+        ]
+      }
+    },
+    {
+      "id": "C-scope",
+      "task": "scope",
+      "run": 1,
+      "question": "Do repeated misses and all-question totals agree with the source?",
+      "condition": "Independent check",
+      "status": "pass",
+      "answer": "Across five visible questions, explicit matches 0/15 and 15/15 agree with the rows and originals at both widths. Unfiltered scores stay 56/72 and 72/72.",
+      "reference": "Count each selected attempt once. Keep filtered matches separate from the full comparison.",
+      "prompt": "Do repeated misses and all-question totals agree with the source?",
+      "gap": "",
+      "dissent": "",
+      "evidence": [
+        "data/round2/study/C-check/1280-ui.json",
+        "data/round2/study/reference.json",
+        "data/round2/study/C-check/facts.json",
+        "data/round2/study/C-check/390-ui.json"
+      ],
+      "artifacts": {
+        "C-check/1280-ui.json": "299e9ba9efe572500e738ca053df3781c4a951e125421e8a86adb61677975694",
+        "reference.json": "5fea53b58357f970a6535be503a7d521af1087ab1a468eb27600756abf6ae361",
+        "C-check/facts.json": "bf6759525ecf5a3279ceaf9ae474ee7e844dea9cd1792cddc95ddbe1fb980f6a",
+        "C-check/390-ui.json": "2cf68b80985e113bdbbe5fdcf67e2e9634d6a9f8f87ded6ca9b562185d0da4f0"
+      },
+      "observation": {
+        "id": "C-scope",
+        "task": "scope",
+        "version": "f85c7db993228fa652ca1699ff09a8e7bc1645fd2c990517d9723246e9035a6d",
+        "reader": "technical check",
+        "answer": "Across five visible questions, explicit matches 0/15 and 15/15 agree with the rows and originals at both widths. Unfiltered scores stay 56/72 and 72/72.",
+        "evidence": [
+          "C-check/1280-ui.json",
+          "reference.json",
+          "C-check/facts.json",
+          "C-check/390-ui.json"
+        ],
+        "firstAction": "Independent verification",
+        "completion": "Measured",
+        "wrongTurns": "Not applicable",
+        "help": false,
+        "elapsed": null,
+        "friction": "",
+        "missing": [],
+        "ratings": [
+          {
+            "reviewer": "11",
+            "reason": "Across five visible questions, explicit matches 0/15 and 15/15 agree with the rows and originals at both widths. Unfiltered scores stay 56/72 and 72/72.",
+            "verdict": "pass"
+          }
+        ]
+      }
+    },
+    {
+      "id": "C-evidence",
+      "task": "evidence",
+      "run": 1,
+      "question": "Does the selected miss link to the right original entry?",
+      "condition": "Independent check",
+      "status": "pass",
+      "answer": "The requested and returned IDs agree with physical line 91. The shown delivery matches system entry 11 in the original archive.",
+      "reference": "Match the task, condition, repeat, line, answer and delivered text to the original records.",
+      "prompt": "Does the selected miss link to the right original entry?",
+      "gap": "",
+      "dissent": "",
+      "evidence": [
+        "data/round2/study/C-check/1280-ui.json",
+        "data/round2/study/reference.json",
+        "data/round2/study/C-check/facts.json"
+      ],
+      "artifacts": {
+        "C-check/1280-ui.json": "299e9ba9efe572500e738ca053df3781c4a951e125421e8a86adb61677975694",
+        "reference.json": "5fea53b58357f970a6535be503a7d521af1087ab1a468eb27600756abf6ae361",
+        "C-check/facts.json": "bf6759525ecf5a3279ceaf9ae474ee7e844dea9cd1792cddc95ddbe1fb980f6a"
+      },
+      "observation": {
+        "id": "C-evidence",
+        "task": "evidence",
+        "version": "f85c7db993228fa652ca1699ff09a8e7bc1645fd2c990517d9723246e9035a6d",
+        "reader": "technical check",
+        "answer": "The requested and returned IDs agree with physical line 91. The shown delivery matches system entry 11 in the original archive.",
+        "evidence": [
+          "C-check/1280-ui.json",
+          "reference.json",
+          "C-check/facts.json"
+        ],
+        "firstAction": "Independent verification",
+        "completion": "Measured",
+        "wrongTurns": "Not applicable",
+        "help": false,
+        "elapsed": null,
+        "friction": "",
+        "missing": [],
+        "ratings": [
+          {
+            "reviewer": "11",
+            "verdict": "pass",
+            "reason": "The requested and returned IDs agree with physical line 91. The shown delivery matches system entry 11 in the original archive."
+          }
+        ]
+      }
+    },
+    {
+      "id": "C-binding",
+      "task": "binding",
+      "run": 1,
+      "question": "Can three clients inspect the same comparison, evidence and unfamiliar key?",
+      "condition": "Independent check",
+      "status": "pass",
+      "answer": "All three inspections agree on input, source, status and output fingerprints across Chromium, CLI and a new scripted Arc session. All keys exposed the newly synced key. Arc needed five asks and returned 182 bytes of tool context.",
+      "reference": "Locate a new key without knowing its ID. Compare the arc, key, inputs, source and result fingerprints across clients.",
+      "prompt": "Can three clients inspect the same comparison, evidence and unfamiliar key?",
+      "gap": "",
+      "dissent": "",
+      "evidence": [
+        "data/round2/study/C-check/1280-ui.json",
+        "data/round2/study/C-check/inspected.json",
+        "data/round2/study/C-check/requests.json"
+      ],
+      "artifacts": {
+        "C-check/1280-ui.json": "299e9ba9efe572500e738ca053df3781c4a951e125421e8a86adb61677975694",
+        "C-check/inspected.json": "d45d994549d41d2f67f9610ef4377084f096412d759739303e8d02e5e79155e5",
+        "C-check/requests.json": "ecfe8a6fa3fe4b5099a3a5a7b1259220c2e26cbe8ad1b18c78546dd94c718469"
+      },
+      "observation": {
+        "id": "C-binding",
+        "task": "binding",
+        "version": "f85c7db993228fa652ca1699ff09a8e7bc1645fd2c990517d9723246e9035a6d",
+        "reader": "technical check",
+        "answer": "All three inspections agree on input, source, status and output fingerprints across Chromium, CLI and a new scripted Arc session. All keys exposed the newly synced key. Arc needed five asks and returned 182 bytes of tool context.",
+        "evidence": [
+          "C-check/1280-ui.json",
+          "C-check/inspected.json",
+          "C-check/requests.json"
+        ],
+        "firstAction": "Independent verification",
+        "completion": "Measured",
+        "wrongTurns": "Not applicable",
+        "help": false,
+        "elapsed": null,
+        "friction": "",
+        "missing": [],
+        "ratings": [
+          {
+            "reviewer": "11",
+            "verdict": "pass",
+            "reason": "All three inspections agree on input, source, status and output fingerprints across Chromium, CLI and a new scripted Arc session. All keys exposed the newly synced key. Arc needed five asks and returned 182 bytes of tool context."
+          }
+        ]
+      }
+    },
+    {
+      "id": "C-rescore",
+      "task": "rescore",
+      "run": 1,
+      "question": "Does checking a historical answer preserve the miss and avoid provider calls?",
+      "condition": "Independent check",
+      "status": "pass",
+      "answer": "The second judgement retains the original answer and reference with unchanged outcome and pinned scorer. The journal contains no provider calls before or after grading.",
+      "reference": "Store a new judgement with the verified scorer. Preserve the original and make zero provider calls.",
+      "prompt": "Does checking a historical answer preserve the miss and avoid provider calls?",
+      "gap": "",
+      "dissent": "",
+      "evidence": [
+        "data/round2/study/C-check/rescored.json",
+        "data/round2/study/C-check/pre.json",
+        "data/round2/study/C-check/afterScore.json",
+        "data/round2/study/reference.json"
+      ],
+      "artifacts": {
+        "C-check/rescored.json": "ecb3197aeaa864e23a83414b53d44390c2e2b9023120e2644c6b71b82bfde272",
+        "C-check/pre.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "C-check/afterScore.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "reference.json": "5fea53b58357f970a6535be503a7d521af1087ab1a468eb27600756abf6ae361"
+      },
+      "observation": {
+        "id": "C-rescore",
+        "task": "rescore",
+        "version": "f85c7db993228fa652ca1699ff09a8e7bc1645fd2c990517d9723246e9035a6d",
+        "reader": "technical check",
+        "answer": "The second judgement retains the original answer and reference with unchanged outcome and pinned scorer. The journal contains no provider calls before or after grading.",
+        "evidence": [
+          "C-check/rescored.json",
+          "C-check/pre.json",
+          "C-check/afterScore.json",
+          "reference.json"
+        ],
+        "firstAction": "Independent verification",
+        "completion": "Measured",
+        "wrongTurns": "Not applicable",
+        "help": false,
+        "elapsed": null,
+        "friction": "",
+        "missing": [],
+        "ratings": [
+          {
+            "reviewer": "11",
+            "verdict": "pass",
+            "reason": "The second judgement retains the original answer and reference with unchanged outcome and pinned scorer. The journal contains no provider calls before or after grading."
+          }
+        ]
+      }
+    },
+    {
+      "id": "C-schedule",
+      "task": "schedule",
+      "run": 1,
+      "question": "Does recovery retain all attempts and previous results?",
+      "condition": "Independent check",
+      "status": "pass",
+      "answer": "After one incorrect result the worker was killed between cases. Browser resume preserved the full first record and plan, finished 4/4 and showed one miss.",
+      "reference": "Stop the worker between cases. Verify that the first result survives and the remaining cases run once.",
+      "prompt": "Does recovery retain all attempts and previous results?",
+      "gap": "",
+      "dissent": "",
+      "evidence": [
+        "studyRun-1-1 · What is 2 + 3? · First number · incorrect",
+        "studyRun-2-1 · What is 2 + 3? · Sum · correct",
+        "studyRun-3-1 · What is 7 + 0? · First number · correct",
+        "studyRun-4-1 · What is 7 + 0? · Sum · correct",
+        "data/round2/study/C-check/interrupted.json",
+        "data/round2/study/C-check/completed.json",
+        "data/round2/study/C-check/resumed.txt",
+        "data/round2/study/C-check/terminal.txt"
+      ],
+      "artifacts": {
+        "C-check/interrupted.json": "f8a1edde959709394dfd50fd54ee2851b902fdf094cab7cbd36e921bf2b6a5c8",
+        "C-check/completed.json": "dfa079bdd065ace93e3f3ace22abd9cceeab2399539cbb7e03f93ef72bb0fdb7",
+        "C-check/resumed.txt": "65f997a082658c224743b63641e0946600cd9502f40d22c9645ba01106cd74ca",
+        "C-check/terminal.txt": "f2bf51922f52b994947b8d85c24fe0f9ed131617921c1282cce6ceb2101baf29"
+      },
+      "observation": {
+        "id": "C-schedule",
+        "task": "schedule",
+        "version": "f85c7db993228fa652ca1699ff09a8e7bc1645fd2c990517d9723246e9035a6d",
+        "reader": "technical check",
+        "answer": "After one incorrect result the worker was killed between cases. Browser resume preserved the full first record and plan, finished 4/4 and showed one miss.",
+        "evidence": [
+          "C-check/interrupted.json",
+          "C-check/completed.json",
+          "C-check/resumed.txt",
+          "C-check/terminal.txt"
+        ],
+        "firstAction": "Independent verification",
+        "completion": "Measured",
+        "wrongTurns": "Not applicable",
+        "help": false,
+        "elapsed": null,
+        "friction": "",
+        "missing": [],
+        "ratings": [
+          {
+            "reviewer": "11",
+            "verdict": "pass",
+            "reason": "After one incorrect result the worker was killed between cases. Browser resume preserved the full first record and plan, finished 4/4 and showed one miss."
+          }
+        ]
+      }
+    },
+    {
+      "id": "C-dispatch",
+      "task": "dispatch",
+      "run": 1,
+      "question": "Does the provider log agree with the reconstructed schedule?",
+      "condition": "Independent check",
+      "status": "pass",
+      "answer": "Two tasks × two conditions × one repetition yielded four unique dispatches, including just one before resume. The recorded charge was $0.",
+      "reference": "One dispatch per scheduled attempt, none for reads or rescoring, and zero external spend.",
+      "prompt": "Does the provider log agree with the reconstructed schedule?",
+      "gap": "",
+      "dissent": "",
+      "evidence": [
+        "studyRun-1-1 · answer 2 · charge $0",
+        "studyRun-2-1 · answer 5 · charge $0",
+        "studyRun-3-1 · answer 7 · charge $0",
+        "studyRun-4-1 · answer 7 · charge $0",
+        "data/round2/study/C-check/dispatch.json",
+        "data/round2/study/C-check/beforeResume.json",
+        "data/round2/study/C-check/completed.json"
+      ],
+      "artifacts": {
+        "C-check/dispatch.json": "af6f707776b639f6da6d44047c9588a8874fff838d468bbb0ec89a0de46ec5dc",
+        "C-check/beforeResume.json": "72182215ba1c669d2557d0f547a962c7c59ff455b854850e9762be7e717ec730",
+        "C-check/completed.json": "dfa079bdd065ace93e3f3ace22abd9cceeab2399539cbb7e03f93ef72bb0fdb7"
+      },
+      "observation": {
+        "id": "C-dispatch",
+        "task": "dispatch",
+        "version": "f85c7db993228fa652ca1699ff09a8e7bc1645fd2c990517d9723246e9035a6d",
+        "reader": "technical check",
+        "answer": "Two tasks × two conditions × one repetition yielded four unique dispatches, including just one before resume. The recorded charge was $0.",
+        "evidence": [
+          "C-check/dispatch.json",
+          "C-check/beforeResume.json",
+          "C-check/completed.json"
+        ],
+        "firstAction": "Independent verification",
+        "completion": "Measured",
+        "wrongTurns": "Not applicable",
+        "help": false,
+        "elapsed": null,
+        "friction": "",
+        "missing": [],
+        "ratings": [
+          {
+            "reviewer": "11",
+            "verdict": "pass",
+            "reason": "Two tasks × two conditions × one repetition yielded four unique dispatches, including just one before resume. The recorded charge was $0."
+          }
+        ]
+      }
+    },
+    {
+      "id": "C-navigation",
+      "task": "navigation",
+      "run": 1,
+      "question": "Can a fresh client reopen a specific interrupted run by copying its URL?",
+      "condition": "Independent check",
+      "status": "pass",
+      "answer": "The copied link opened the interrupted run at 1/4. The second tab automatically showed 4/4 following resume in the first tab.",
+      "reference": "Open the copied link in a fresh tab. It should return to the same interrupted operation without starting work.",
+      "prompt": "Can a fresh client reopen a specific interrupted run by copying its URL?",
+      "gap": "",
+      "dissent": "",
+      "evidence": [
+        "First tab — ← Run history · Local scripted run · interrupted · 1 of 4 attempts finished · 1 local script call · $0 maximum spend",
+        "Fresh tab — ← Run history · Local scripted run · completed · 4 of 4 attempts finished · 4 local script calls · $0 maximum spend",
+        "data/round2/study/C-check/paused.txt",
+        "data/round2/study/C-check/other-tab.txt",
+        "data/round2/study/C-check/reopened.txt"
+      ],
+      "artifacts": {
+        "C-check/paused.txt": "aac77b77091d08c825610e50dc19808b0e7580da505c63a80393a3783410ab1a",
+        "C-check/other-tab.txt": "ae209dad7d0f25ecf76cf220c7682e9f1b8c3ec4a9fdc552678cd99ccce6f435",
+        "C-check/reopened.txt": "aac77b77091d08c825610e50dc19808b0e7580da505c63a80393a3783410ab1a"
+      },
+      "observation": {
+        "id": "C-navigation",
+        "task": "navigation",
+        "version": "f85c7db993228fa652ca1699ff09a8e7bc1645fd2c990517d9723246e9035a6d",
+        "reader": "technical check",
+        "answer": "The copied link opened the interrupted run at 1/4. The second tab automatically showed 4/4 following resume in the first tab.",
+        "evidence": [
+          "C-check/paused.txt",
+          "C-check/other-tab.txt",
+          "C-check/reopened.txt"
+        ],
+        "firstAction": "Independent verification",
+        "completion": "Measured",
+        "wrongTurns": "Not applicable",
+        "help": false,
+        "elapsed": null,
+        "friction": "",
+        "missing": [],
+        "ratings": [
+          {
+            "reviewer": "11",
+            "reason": "The copied link opened the interrupted run at 1/4. The second tab automatically showed 4/4 following resume in the first tab.",
+            "verdict": "pass"
+          }
+        ]
+      }
+    },
+    {
+      "id": "C-viewport",
+      "task": "viewport",
+      "run": 1,
+      "question": "Does the historical journey fit both tested widths and expose keyboard controls?",
+      "condition": "Independent check",
+      "status": "pass",
+      "answer": "Historical views fit 390 and 1280 px, reaching comparison and experiment details in the first four tab stops. Navigation through network idle took 594 and 597 ms respectively. Each landing made three asks.",
+      "reference": "Check page width and keyboard access at desktop and phone sizes.",
+      "prompt": "Does the historical journey fit both tested widths and expose keyboard controls?",
+      "gap": "Full keyboard journey and assistive technology not tested",
+      "dissent": "",
+      "evidence": [
+        "data/round2/study/C-check/390-ui.json",
+        "data/round2/study/C-check/1280-ui.json",
+        "data/round2/study/C-check/390landing.png",
+        "data/round2/study/C-check/1280landing.png"
+      ],
+      "artifacts": {
+        "C-check/390-ui.json": "2cf68b80985e113bdbbe5fdcf67e2e9634d6a9f8f87ded6ca9b562185d0da4f0",
+        "C-check/1280-ui.json": "299e9ba9efe572500e738ca053df3781c4a951e125421e8a86adb61677975694",
+        "C-check/390landing.png": "552eee809087e9ad57e7211dc5afe41833723ee129e30870ee037c61832b2518",
+        "C-check/1280landing.png": "b3dc744d3101eef3d0783e6ec0d9d1295997648092fc86033e0728fbc93b1b74"
+      },
+      "observation": {
+        "id": "C-viewport",
+        "task": "viewport",
+        "version": "f85c7db993228fa652ca1699ff09a8e7bc1645fd2c990517d9723246e9035a6d",
+        "reader": "technical check",
+        "answer": "Historical views fit 390 and 1280 px, reaching comparison and experiment details in the first four tab stops. Navigation through network idle took 594 and 597 ms respectively. Each landing made three asks.",
+        "evidence": [
+          "C-check/390-ui.json",
+          "C-check/1280-ui.json",
+          "C-check/390landing.png",
+          "C-check/1280landing.png"
+        ],
+        "firstAction": "Independent verification",
+        "completion": "Measured",
+        "wrongTurns": "Not applicable",
+        "help": false,
+        "elapsed": null,
+        "friction": "",
+        "missing": [
+          "Full keyboard journey and assistive technology not tested"
+        ],
+        "ratings": [
+          {
+            "reviewer": "11",
+            "reason": "Historical views fit 390 and 1280 px, reaching comparison and experiment details in the first four tab stops. Navigation through network idle took 594 and 597 ms respectively. Each landing made three asks.",
+            "verdict": "pass"
+          }
+        ]
+      }
+    },
+    {
+      "id": "C-savedCheck",
+      "task": "savedCheck",
+      "run": 1,
+      "question": "Now check that historical miss again without requesting a fresh answer. What, if anything, changed?",
+      "condition": "First use · browser agent",
+      "status": "pass",
+      "answer": "The new judgement repeated the miss and explicitly reported no provider call, new attempt or spend.",
+      "reference": "Now check that historical miss again without requesting a fresh answer. What, if anything, changed?",
+      "prompt": "Now check that historical miss again without requesting a fresh answer. What, if anything, changed?",
+      "gap": "",
+      "dissent": "",
+      "evidence": [
+        "The check saved a separate judgement. Both original and new judgements say **Missed**. The saved answer remains 35,555 against the expected 1,635. No new attempt, no provider calls, $0 spent. I returned to the historical experiment, opened the first of the six questions, chose “Check saved answer again” and saved the new judgement. Screenshots 20–21 show the confirmation and completed check. About 15 seconds, with no wrong turns, help, friction or remaining uncertainty.",
+        "data/round2/study/C/reader.txt",
+        "data/round2/study/C/20.png",
+        "data/round2/study/C/21.png"
+      ],
+      "artifacts": {
+        "C/reader.txt": "6e496996fce1961a18c7e76323277bab500c1fa52e8f4c516daabe2bb12758ec",
+        "C/20.png": "f4c9015c9b61e76d9acea18e19ac2c62ac87baf97800667f43658503e1054a0c",
+        "C/21.png": "cd26ef51500249432c9f27f30095619b480eedf83d7d02ef15de7d9c3269e48a"
+      },
+      "observation": {
+        "id": "C-savedCheck",
+        "task": "savedCheck",
+        "version": "f85c7db993228fa652ca1699ff09a8e7bc1645fd2c990517d9723246e9035a6d",
+        "reader": "proxy-C",
+        "answer": "The check saved a separate judgement. Both original and new judgements say **Missed**. The saved answer remains 35,555 against the expected 1,635. No new attempt, no provider calls, $0 spent. I returned to the historical experiment, opened the first of the six questions, chose “Check saved answer again” and saved the new judgement. Screenshots 20–21 show the confirmation and completed check. About 15 seconds, with no wrong turns, help, friction or remaining uncertainty.",
+        "evidence": [
+          "C/reader.txt",
+          "C/20.png",
+          "C/21.png"
+        ],
+        "firstAction": "Returned to historical experiment",
+        "completion": "Answered",
+        "wrongTurns": "None reported",
+        "help": false,
+        "elapsed": 15,
+        "friction": "None reported",
+        "missing": [],
+        "ratings": [
+          {
+            "reviewer": "11",
+            "verdict": "pass",
+            "reason": "The new judgement repeated the miss and explicitly reported no provider call, new attempt or spend."
+          }
+        ]
+      }
+    },
+    {
+      "id": "C2-human",
+      "task": "C2-human",
+      "run": 1,
+      "question": "Can a person understand the desk without help?",
+      "condition": "Evidence gap",
+      "status": "inconclusive",
+      "reference": "Observe a new person using the desk without a tour.",
+      "answer": "The owner found the original page confusing. Three independent browser agents tried successive versions. No human has tested the redesign in this study.",
+      "evidence": [
+        "data/round2/study/versions-r2.txt",
+        "data/round2/study/versions.txt"
+      ],
+      "artifacts": {
+        "study/versions-r2.txt": "c1476709173fb7d5aa476ea3c746648d39630bd9c18b7dfefdc334ad7cf84776",
+        "study/versions.txt": "93be13122b80ec7db0272d217fde219d2b34d75f4d3856b93cabf56a511f677b"
+      }
+    },
+    {
+      "id": "C2-link",
+      "task": "C2-link",
+      "run": 1,
+      "question": "Did the copied link open the intended run when two were paused?",
+      "condition": "Independent review",
+      "status": "pass",
+      "reference": "Choose the same operation in a fresh tab and track it to completion.",
+      "answer": "The reviewer paused north32 and east19. The link for north32 opened north32 at 1 of 4. After another client resumed it, the original tab showed 4 of 4.",
+      "evidence": [
+        "data/round2/review/candidate-route.json",
+        "data/round2/review/retest-route.json"
+      ],
+      "artifacts": {
+        "review/candidate-route.json": "3e0b982f6fa4ff1a82dc1c1a6ae6013c471d2729cfac8bd7ac345e154a28ea8a",
+        "review/retest-route.json": "d948f8a5d8915fc5bc8dd13db81ead7b2c49abafa186e4a2cb66d4f68ffeb58b"
+      }
+    }
+  ]
+}

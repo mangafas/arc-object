@@ -13,9 +13,14 @@ The first source is available for local investigation. No paid campaign
 is authorized. Keep the review and answer-bearing materials out of future
 participant environments.
 
-## Current assignment
+## Round 2 · Using and testing the desk
 
-Start with [Round 2 · Understand it, run it, test the desk itself](round-2/README.md).
+[Launch the desk](operate.md) · [Results and remaining gaps](round-2/outcome.md) ·
+[Independent review](round-2/verdict.md) · [Original instructions](round-2/README.md)
+
+The desk includes its own evaluation and a scripted local task set.
+The proposed paid calibration remains separate and unauthorized.
+
 The first dispatch below records the original programme.
 
 ## Original dispatch

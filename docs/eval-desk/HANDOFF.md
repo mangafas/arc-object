@@ -148,3 +148,56 @@ Browser tests used the local Playwright 1.63.0 installation at
 ## Round 2 · Briefs ready
 
 [Coordinator prompt and assignments 08–12](round-2/README.md). The owner found the existing comparison difficult to understand despite passing browser checks. Capture the baseline before changing it. Redesign comprehension and composition alongside offline execution, then independently evaluate the implementation and challenge the evaluator. The prior historical evidence and campaign commitments remain frozen. This entry records planning only.
+
+## 2026-12-12 · Round 2 · Implementation, independent study and one repair
+
+The desk now contains its own evaluation. Run
+`ARC_DATA_DIR="$(mktemp -d)" bin/desk`. Open Experiments, then the original
+desk study, the first redesign or the retest. See [results and next
+assignment](round-2/outcome.md), [verified commands](operate.md),
+[study](round-2/study.md) and [review](round-2/verdict.md).
+
+- Baseline 905ba1d. 47 tests passed, yet the owner could not understand
+  the screen. Before edits, 11 froze R2.1, its private tasks and an initial
+  five-goal browser session. The separate running copies and manifests
+  under `data/round2/{baseline,candidate,retest}` have no published findings.
+  C0, E0, the author packet and original audit remain separate.
+- 10 → 95f7c6c [local worker](round-2/worker.md), coordinator → 2d876bd
+  [bindings](binding.md), 09 → 45e977d [composition](round-2/composition.md),
+  08 → 8a8d413 [journey](round-2/journey.md). C1 matched the frozen product
+  SHA-256 manifest 7ef309a82a06. A fresh agent completed five shared tasks
+  versus four in the original session. The evaluator reproduced a broken
+  run URL. Readers counted filtered attempts manually. One evidence label
+  was separated from its delivery. The [repair record](round-2/repairs.md)
+  retains other failures, including stale status across tabs.
+- 1335abe · C2 f85c7db99322. A third fresh agent completed five shared
+  tasks, resumed interrupted work and saved a second judgement. Reopening
+  a paused run and tracking another client's resume worked. Human
+  comprehension and full assistive technology use remain unverified.
+  The evaluator itself missed a planted false filtered label and crashed
+  on a missing UI request. 12 recorded both, supplemented the checks and
+  replayed all cases with controls. No credit assigned for changing tests.
+- Local records under `data/round2/study` include `graded.json` (2c83c7057f9b)
+  and `graded-r2.json` (ace76e8f7ba2). The independent review is under
+  `data/round2/review`. `trials/desk/import-study.py` verifies the grade files
+  and writes three reviewed records in `universes/study`. The tests read
+  through experiment and observation, preserving full version, ratings,
+  dissent, artifact hashes and local evidence paths. Stable examples are
+  studyOriginal/A-goal1, studyDesk/B-navigation and studyRetest/C-navigation.
+- Verification covers 61 Node tests, the historical reconciliation and
+  original challenges, both desk checks, Chromium including missing trace,
+  all imported findings, the independent replay and planted defects.
+  The original archive still gives 344 of 360. TypeScript still lacks
+  proper-lockfile declarations at src/model.ts. No changes to provider
+  wiring. Spend $0 against $0 external authorization. No paid campaign.
+
+Next assignment — run an uncoached first-use session with a person in
+the isolated C2 copy. Record their explanation of the counts, what was
+delivered and what remains unknown. Do not expose study results first.
+
+Independent checks d7b7513 and review 25fac4d. All 42 published findings
+(5 original, 20 candidate and 17 retest) opened at both widths without a
+run command. The reviewer verified 146 artifact references. For a matched
+repeat, use the repeat labels. The suggested match may use a different
+repeat. The review data include both B-goal4's reader pass and the
+reviewer's disagreement about ease of use. See `data/round2/final`.

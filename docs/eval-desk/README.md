@@ -13,7 +13,12 @@ The first source is available for local investigation. No paid campaign
 is authorized. Keep the review and answer-bearing materials out of future
 participant environments.
 
-## Dispatch
+## Current assignment
+
+Start with [Round 2 · Understand it, run it, test the desk itself](round-2/README.md).
+The first dispatch below records the original programme.
+
+## Original dispatch
 
 Give a fresh implementation agent the prompt below with one file from this table. Keep the same coordinator across handoffs where possible. Use fresh, restricted inputs for experimental participants. They should never inherit this planning conversation or the answer-bearing briefs.
 

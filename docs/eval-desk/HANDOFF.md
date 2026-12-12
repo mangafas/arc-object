@@ -144,3 +144,7 @@ Verification at close passed 47 Node tests, the three independent challenge
 tests, both desk checks, direct reconciliation and both Chromium paths.
 Browser tests used the local Playwright 1.63.0 installation at
 `~/code/arc-projects/desk-kit/node_modules/playwright/index.mjs`.
+
+## Round 2 · Briefs ready
+
+[Coordinator prompt and assignments 08–12](round-2/README.md). The owner found the existing comparison difficult to understand despite passing browser checks. Capture the baseline before changing it. Redesign comprehension and composition alongside offline execution, then independently evaluate the implementation and challenge the evaluator. The prior historical evidence and campaign commitments remain frozen. This entry records planning only.

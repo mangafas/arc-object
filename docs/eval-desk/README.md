@@ -4,6 +4,15 @@ Build a place where a person or agent can recover what we tried, inspect a surpr
 
 **First useful session** — “The old Arc spike reported 344 correct out of 360. Which tasks failed consistently? Show me an actual failure, what the model saw if we have it, and what it would take to rerun just that case.” Answer this from a clean start in the UI, CLI and an Arc conversation. A missing trace is a legitimate finding. An unsupported reconstruction is a failure.
 
+## Historical slice · 12 December 2026
+
+[Open and verify the desk](operate.md) · [Independent review](audit.md) ·
+[Campaign decision](campaign.md) · [Continuity log](HANDOFF.md)
+
+The first source is available for local investigation. No paid campaign
+is authorized. Keep the review and answer-bearing materials out of future
+participant environments.
+
 ## Dispatch
 
 Give a fresh implementation agent the prompt below with one file from this table. Keep the same coordinator across handoffs where possible. Use fresh, restricted inputs for experimental participants. They should never inherit this planning conversation or the answer-bearing briefs.

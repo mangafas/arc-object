@@ -45,3 +45,18 @@ test("arcObject exposes live core files", (t) => {
 		closeWorld(world);
 	}
 });
+
+test("a reviewed draft cannot sync into a desk selected via environment", (t) => {
+	const dataDir = mkdtempSync(join(tmpdir(), "arc-user-home-"));
+	t.after(() => rmSync(dataDir, { recursive: true, force: true }));
+	const previous = process.env.ARC_DATA_DIR;
+	process.env.ARC_DATA_DIR = dataDir;
+	try {
+		const draft = openDraft({ name: "fresh", subjects: { testSubject: "Only in the draft." } });
+		t.after(draft.close);
+		assert.equal(draft.world.dataDir, join(draft.world.root, "data"));
+	} finally {
+		if (previous === undefined) delete process.env.ARC_DATA_DIR;
+		else process.env.ARC_DATA_DIR = previous;
+	}
+});

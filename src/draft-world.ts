@@ -14,7 +14,7 @@ export function openDraft(args: Args, backings: HomeFile["backings"] = {}) {
 	const keysDir = join(root, "keys");
 	const clean = () => rmSync(root, { recursive: true, force: true });
 	try {
-		const author = openWorld({ dataDir: join(root, "author") });
+		const author = openWorld({ dataDir: join(root, "author"), keysDir: join(REPO_ROOT, "keys") });
 		let bundle;
 		try {
 			const file = readHomeFile(join(REPO_ROOT, "home.json"));
@@ -31,7 +31,7 @@ export function openDraft(args: Args, backings: HomeFile["backings"] = {}) {
 			mkdirSync(dirname(file), { recursive: true });
 			writeFileSync(file, value, { flag: "wx" });
 		}
-		const world = openWorld({ root, keysDir });
+		const world = openWorld({ root, keysDir, dataDir: join(root, "data") });
 		try {
 			for (const id of [...Object.keys(backings), ...Object.keys(bundle.home.backings!), ...Object.keys(bundle.home.keys!)]) {
 				if (world.home.get(id)) throw new Error(`reserved id: ${id}`);

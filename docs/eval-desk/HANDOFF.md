@@ -92,3 +92,55 @@ the source maps against first.json for the full intervention. The CLI
 and Arc check starts holding only home. Run `node trials/desk/check.ts`.
 A staged integration ran 46 tests. The next gate is browser acceptance
 and independent review, before adding any source.
+
+## 2026-12-12 · Historical acceptance and decision
+
+- Coordinator integrated reviewed desk 296eecd, UI engineer d1b81bd,
+  Chromium checks and campaign estimate d67e549, gap check 4b23886 and
+  independent reviewer a5e28ec. Run the [operating checks](operate.md).
+  D0 remains a private first draft. Reopen the reviewed condition from
+  those source versions in a fresh home. H3 holds only home for the
+  scripted investigation. The reviewed subject lists spikeGuide,
+  experiment, observation and recordedAttempts. Code lives under keys/,
+  src/evidence and src/desk. No new runner, report backend or model wiring.
+- CLI, Chromium and a fresh Pi Durable session reached
+  `spike-91-153a583cab563a3e`. Each returned output SHA-256
+  `e59a6ec816487b7c92646a23bc5fc06a55813ec689caeaff6544fb4050a181b7`.
+  The retained home is `data/desk-evidence/arc-desk-zHc6dU`. Set
+  ARC_DATA_DIR to its absolute path. Ask conversation
+  `01a26b02-ba45-7040-8391-d095e371d200` for asked. CLI, browser and
+  Arc inspection receipts are respectively `receipt.8e7eaa06513e41fe908e41c2`,
+  `receipt.fe9a5ed51fa74ffaa4bdb6ce` and `receipt.423ff22e3758faf1bf0bfbfc`.
+  Those are inspections. Original Pi entries 11 and 12 and historical
+  deliveries 1 and 2 remain in results/storage-step4.
+- Local evidence in `data/desk-evidence/` includes arc.json, live.json,
+  comparison.png, live.png, mobile.png, gap.png, gap.json, ledger.json,
+  candidate-X.json and the pre-explanation assessment initial.md.
+  Chromium 153 verified wide and narrow layouts, keyboard drill, a copied
+  CLI command, refresh, history, an unknown synced key in all three clients
+  and untrusted output. Immediate reload first lost an expanded panel.
+  Observing its open attribute fixed this. An absent archive initially
+  exposed a local filename for an unrelated cell. The final check reports
+  incomplete authentication and retains the answer across all three surfaces.
+  A regression also caught ARC_DATA_DIR overriding temporary draft storage.
+  Draft author and trial now use explicit paths. The baseline full type check
+  still lacks declarations for proper-lockfile. No provider changes.
+- [07 verdicts and negative controls](audit.md). The ledger verified 720 databases,
+  360 complete submissions and 1,246 assistant messages. Nine misses were
+  abstentions. A passing answer used a cross-arc variant. Ten first turns
+  show cache reads. The saved score stands. A no-source explanation fails.
+  We cannot establish causal superiority, cold-cache independence, discarded
+  retries, provider wire input or billing. No additional corpus admitted.
+- Spend $0 against $0 authorized for external evaluation. No paid campaign.
+  Next assignment is 05 offline recovery and idempotency under a faux provider.
+  Before any dispatch, require isolation, an isolated replacement author and
+  agreement on the [proposed $6.21 calibration envelope](campaign.md).
+  Preserve E0 and C0. The next hypothesis is that a small initial working
+  set can retain supported coverage on unseen questions with less cumulative
+  input. Calibration is for cost and variance. Defer confirmation, key
+  ablations and transfer to separately approved rounds.
+
+Verification at close passed 47 Node tests, the three independent challenge
+tests, both desk checks, direct reconciliation and both Chromium paths.
+Browser tests used the local Playwright 1.63.0 installation at
+`~/code/arc-projects/desk-kit/node_modules/playwright/index.mjs`.

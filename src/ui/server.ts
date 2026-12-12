@@ -19,7 +19,12 @@ import { isId } from "../core/home.ts";
 import type { Args, Json } from "../core/runners.ts";
 import { REPO_ROOT, type World } from "../core/world.ts";
 
-const PAGE = join(dirname(fileURLToPath(import.meta.url)), "index.html");
+const UI = dirname(fileURLToPath(import.meta.url));
+const assets = new Map([
+	["/", ["index.html", "text/html"]],
+	["/desk.js", ["desk.js", "text/javascript"]],
+	["/desk.css", ["desk.css", "text/css"]],
+]);
 
 /** Link exact arc ids in structured answers without guessing which fields carry ids. */
 function references(world: World, value: Json): string[] {
@@ -50,7 +55,8 @@ export function startUi(world: World, port = 4747): Promise<string> {
 			const host = `127.0.0.1:${req.socket.localPort}`;
 			if (req.headers.host !== host) return send(res, 403, { error: "use the local UI address" });
 			const url = new URL(req.url ?? "/", "http://" + host);
-			if (req.method === "GET" && url.pathname === "/") return send(res, 200, readFileSync(PAGE, "utf-8"), "text/html; charset=utf-8");
+			const asset = assets.get(url.pathname);
+			if (req.method === "GET" && asset) return send(res, 200, readFileSync(join(UI, asset[0]), "utf-8"), asset[1] + "; charset=utf-8");
 			if (req.method === "GET" && url.pathname === "/api/overview") return send(res, 200, {
 				...overview(world),
 				cli: {

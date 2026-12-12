@@ -99,10 +99,14 @@ section.view, .keyrow > * { min-width: 0; }
 	section.view { padding: 16px; }
 }
 </style>
+<link rel="stylesheet" href="/desk.css">
 </head>
 <body>
+<div id="desk" hidden></div>
+<div id="browser">
 <header>
 	<h1><a href="#/">arc-object</a></h1>
+	<a href="#/desk" id="desk-link" hidden>Eval Desk</a>
 	<span class="crumb" id="crumb"></span>
 	<input id="search" placeholder="find: an id, or words about what you want (asks home → find)" autocomplete="off">
 	<div id="results"></div>
@@ -121,6 +125,8 @@ section.view, .keyrow > * { min-width: 0; }
 	<aside id="side"></aside>
 	<section class="view"><div id="find-output"></div><div id="view"></div></section>
 </main>
+</div>
+<script src="/desk.js"></script>
 
 <script>
 const $ = (s, el = document) => el.querySelector(s);
@@ -388,13 +394,22 @@ document.addEventListener("click", (e) => { if (!e.target.closest("#results, #se
 
 async function route() {
 	$("#find-output").replaceChildren();
-	if (!overviewData) await side();
+	const refresh = !overviewData || !$("#desk").hidden;
+	$("#desk").replaceChildren();
+	if (refresh) await side();
+	const available = overviewData.keys.some(k => k.key === "experiment" && k.type === "code" && k.listedBy);
+	$("#desk-link").hidden = !available;
+	const desk = available && (!location.hash || location.hash === "#/desk");
+	$("#browser").hidden = desk;
+	$("#desk").hidden = !desk;
+	document.title = desk ? "Eval Desk · Arc" : "arc-object";
+	if (desk) return showDesk($("#desk"), history.state?.desk ?? {});
 	const m = location.hash.match(/^#\/arc\/(.+)$/);
 	if (m) await arcPage(decodeURIComponent(m[1]));
 	else landing();
 	window.scrollTo(0, 0);
 }
-window.addEventListener("hashchange", route);
+window.addEventListener("popstate", route);
 route();
 </script>
 </body>

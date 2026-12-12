@@ -16,6 +16,8 @@ export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..
 
 export interface World {
 	home: Home;
+	dataDir: string;
+	keysDir: string;
 	links: Links;
 	receipts: Receipts;
 	sources: KeySources;
@@ -74,11 +76,11 @@ export function declare(world: World, decls: Declarations): void {
 
 export function openWorld(options: WorldOptions = {}): World {
 	const root = options.root ?? REPO_ROOT;
-	const dataDir = options.dataDir ?? join(root, "data");
-	const keysDir = options.keysDir ?? join(REPO_ROOT, "keys");
+	const dataDir = resolve(options.dataDir ?? process.env.ARC_DATA_DIR ?? join(root, "data"));
+	const keysDir = resolve(options.keysDir ?? process.env.ARC_KEYS_DIR ?? join(REPO_ROOT, "keys"));
 	const home = new Home(join(dataDir, "home.sqlite3"));
 	const world: World = {
-		home,
+		home, dataDir, keysDir,
 		links: new Links(join(dataDir, "links.sqlite3"), home),
 		receipts: new Receipts(join(dataDir, "receipts.sqlite3")),
 		sources: new LayeredSources(new DirSources(keysDir), new DirSources(join(dataDir, "variants"))),

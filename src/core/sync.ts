@@ -11,6 +11,7 @@
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
+import type { Json } from "./runners.ts";
 import { isId } from "./home.ts";
 import { type Declarations, declare, resolveLocation, type World } from "./world.ts";
 
@@ -55,27 +56,51 @@ function enumerate(world: World, population: Population): string[] {
 		.sort();
 }
 
-export function sync(world: World, file: HomeFile): SyncReport {
+function apply(world: World, file: HomeFile): SyncReport {
 	declare(world, file);
 	const report: SyncReport = { populations: {}, arcs: 0 };
 	for (const [name, population] of Object.entries(file.populations ?? {})) {
 		const ids = enumerate(world, population);
 		let created = 0;
 		let skipped = 0;
-		world.home.transaction(() => {
-			for (const id of ids) {
-				if (!isId(id)) {
-					skipped++;
-					continue;
-				}
-				if (world.home.ensure(id)) created++;
-				const have = world.home.get(id)!.keys;
-				const add = population.keys.filter((k) => !have.includes(k));
-				if (add.length) world.home.setKeys(id, [...have, ...add]);
+		for (const id of ids) {
+			if (!isId(id)) {
+				skipped++;
+				continue;
 			}
-		});
+			if (world.home.ensure(id)) created++;
+			const have = world.home.get(id)!.keys;
+			const add = population.keys.filter((k) => !have.includes(k));
+			if (add.length) world.home.setKeys(id, [...have, ...add]);
+		}
 		report.populations[name] = { found: ids.length, created, skipped };
 	}
 	report.arcs = world.home.count();
+	return report;
+}
+
+/** The last operator sync, including its selection and any failure. No represented rows. */
+export function lastSync(world: World): Json {
+	const row = world.receipts.db.prepare("select report from last_sync where id = 1").get();
+	return row ? JSON.parse(row.report as string) : null;
+}
+
+export function sync(world: World, input: HomeFile | string): SyncReport {
+	let file: HomeFile | undefined;
+	const path = typeof input === "string" ? input : null;
+	const record = (result: object) => {
+		const report = JSON.stringify({ path, at: new Date().toISOString(), selection: file?.populations, ...result });
+		world.receipts.db.prepare("insert or replace into last_sync values (1, ?)").run(report);
+	};
+	let report: SyncReport;
+	try {
+		const declarations = typeof input === "string" ? readHomeFile(input) : input;
+		file = declarations;
+		report = world.home.transaction(() => apply(world, declarations));
+	} catch (error) {
+		record({ status: "error", error: error instanceof Error ? error.message : String(error) });
+		throw error;
+	}
+	record({ status: "ok", ...report });
 	return report;
 }

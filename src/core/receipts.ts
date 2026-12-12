@@ -60,6 +60,7 @@ export class Receipts {
 				source text, input text not null, output text, ms real not null, bytes integer not null,
 				status text not null, error text, variant text, ask_id text unique, at text not null
 			);
+			create table if not exists last_sync (id integer primary key, report text not null);
 			create index if not exists receipts_by_arc on receipts (arc, seq);
 		`);
 	}

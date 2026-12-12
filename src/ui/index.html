@@ -84,6 +84,20 @@ pre.out { background: #1d1d1b; color: #f2f1ec; padding: 12px 14px; border-radius
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .kv { display: grid; grid-template-columns: 110px 1fr; gap: 4px 10px; font-size: 13px; }
 .kv dt { color: var(--mute); } .kv dd { margin: 0; font-family: var(--mono); font-size: 12.5px; word-break: break-all; }
+.requests { margin: 8px 0; font-size: 12px; }
+.requests pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.requests summary { cursor: pointer; margin-bottom: 8px; }
+[data-arc] { overflow-wrap: anywhere; }
+section.view, .keyrow > * { min-width: 0; }
+@media(max-width: 800px) {
+	main { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+	aside { position: static; max-height: none; }
+	#pipe { display: none; }
+	#results { width: 90vw; }
+	#search { width: 55vw; }
+	.keyrow { grid-template-columns: 1fr auto; }
+	section.view { padding: 16px; }
+}
 </style>
 </head>
 <body>
@@ -105,7 +119,7 @@ pre.out { background: #1d1d1b; color: #f2f1ec; padding: 12px 14px; border-radius
 
 <main>
 	<aside id="side"></aside>
-	<section class="view" id="view"></section>
+	<section class="view"><div id="find-output"></div><div id="view"></div></section>
 </main>
 
 <script>
@@ -113,12 +127,59 @@ const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const short = (id) => (id.length > 30 ? id.slice(0, 13) + "…" + id.slice(-8) : id);
 const typeTag = (t) => `<span class="type t-${esc(t)}">${esc(t)}</span>`;
-const arcLink = (id, label) => `<a data-arc="${esc(id)}">${esc(label ?? id)}</a>`;
+const arcLink = (id, label) => `<a href="#/arc/${encodeURIComponent(id)}" data-arc="${esc(id)}">${esc(label ?? id)}</a>`;
 const api = async (path, init) => {
 	const r = await fetch(path, init);
 	return r.json();
 };
 let overviewData = null;
+const postAsk = (request) => api("/api/ask", {
+	method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(request)
+});
+const homeFind = (args) => ({ arc: "home", key: "find", args });
+
+function requestCopy({ arc, key, args = {}, source }) {
+	const quote = (s) => "'" + s.replaceAll("'", "'\\''") + "'";
+	const env = Object.entries(overviewData?.cli ?? {}).map(([name, path]) => name + "=" + quote(path) + " ").join("");
+	let cli = env + "bin/arc ask " + [arc, key, JSON.stringify(args)].map(quote).join(" ");
+	if (source !== undefined) cli = "printf '%s' " + quote(source) + " | " + cli + " --source -";
+	const arcCode = "await tools.arc_ask(" + JSON.stringify({ arc, key, args, source }) + ")";
+	const row = (label, code) => `<button class="ghost" data-copy>Copy ${label}</button><pre>${esc(code)}</pre>`;
+	return `<details class="requests"><summary>CLI and Arc requests</summary>${row("CLI", cli)}${row("Arc", arcCode)}</details>`;
+}
+
+function renderAnswer(request, answer) {
+	if (answer.error) return `<p class="s-error">${esc(answer.error)}</p>`;
+	const { receipt: r, value: v, references = [] } = answer;
+	return `<pre class="out">${esc(typeof v === "string" ? v : JSON.stringify(v, null, 2))}</pre>
+		<div class="try">${references.map((id) => arcLink(id)).join("")}</div>
+		<div class="receipt"><span class="status s-${esc(r.status)}">${esc(r.status)}</span>${r.error ? " · " + esc(r.error) : ""} · ${r.bytes} bytes · ${r.ms} ms · receipt ${arcLink(r.id)}${r.variant ? " · ran as variant " + arcLink(r.variant) : ""}</div>
+		${requestCopy(request)}`;
+}
+
+document.addEventListener("click", async (e) => {
+	const b = e.target.closest("[data-copy]");
+	if (b) {
+		try {
+			await navigator.clipboard.writeText(b.nextElementSibling.textContent);
+			b.textContent = "Copied";
+		} catch { b.textContent = "Select the text below to copy"; }
+	}
+	const f = e.target.closest("[data-find]");
+	if (!f) return;
+	const request = homeFind(JSON.parse(f.dataset.find));
+	const result = await postAsk(request);
+	const target = $("#find-output");
+	if (!target) return;
+	target.innerHTML = renderAnswer(request, result);
+	const { offset = 0, limit = 20 } = request.args;
+	if (offset > 0) target.innerHTML += findButton("Previous", { ...request.args, offset: Math.max(0, offset - limit) });
+	if (Array.isArray(result.value) && result.value.length === limit) target.innerHTML += findButton("Next", { ...request.args, offset: offset + limit });
+	target.scrollIntoView({ block: "center" });
+	if (result.receipt) lightPipe("home", "find", {}, result);
+});
+
+const findButton = (label, args) => `<button class="ghost" data-find="${esc(JSON.stringify(args))}">${esc(label)}</button>`;
 
 document.addEventListener("click", (e) => {
 	const a = e.target.closest("[data-arc]");
@@ -143,7 +204,9 @@ async function side() {
 	const c = d.counts;
 	const tile = (n, l) => `<div class="tile"><b>${n.toLocaleString()}</b><span>${l}</span></div>`;
 	$("#side").innerHTML = `
+		<div class="try">${arcLink("home", "Find")}${findButton("Browse arcs", {view: "ids"})}${findButton("Latest sync", {view: "sync"})}</div>
 		<div class="tiles">${tile(c.arcs, "arcs")}${tile(c.sessions, "sessions")}${tile(c.notes, "notes")}${tile(c.conversations, "convos")}${tile(c.receipts, "receipts")}${tile(c.keys, "keys")}${tile(c.variants, "variants")}${tile(c.backings, "backings")}</div>
+		${requestCopy(homeFind({view:"overview"}))}
 		<h3>keys · what can be asked</h3>
 		${d.keys.map((k) => `<a class="item" data-arc="${esc(k.key)}">${typeTag(k.type)} <b class="mono">${esc(k.key)}</b> <span class="sub">· ${k.listedBy.toLocaleString()} arcs</span><div class="sub">${esc(k.line)}</div></a>`).join("")}
 		<h3>backings · where data lives</h3>
@@ -172,7 +235,7 @@ function landing() {
 			<li><b>A key is itself an arc.</b> It declares a <i>type</i> and a <i>backing</i>. Ask it for <code>source</code> (its code) or <code>markdown</code> (its meaning).</li>
 			<li><b>A type is a language plus its one runner:</b> ${["markdown", "sqlite", "code", "agent", "graph"].map(typeTag).join(" ")}. A sqlite query only ever sees its own arc's rows: they're copied into a fresh in-memory db for each ask.</li>
 			<li><b>Every ask leaves a receipt, and the receipt is an arc.</b> Linked <code>about</code> what was asked and <code>during</code> the conversation that asked it. That's the record of what happened.</li>
-			<li><b>Run your own source and it becomes a variant:</b> an arc linked <code>variantOf</code> the key, same type and backing, still stuck to the one arc it's asked on.</li>
+			<li><b>Run your own source and it becomes a variant:</b> an arc linked <code>variantOf</code> the key, with the same type and backing. Python code runs with your local permissions.</li>
 		</ol></div>
 		<div class="card"><h4>try</h4><div class="try">
 			${sess ? `<a data-arc="${esc(sess)}">a session → ask it for events</a>` : ""}
@@ -200,7 +263,7 @@ function lightPipe(arc, key, info, answer) {
 		for (const s of ["p-run", "p-back", "p-rep"]) setStep(s, "—", "nothing ran", "step");
 	} else {
 		setStep("p-run", typeTag(r.type), r.type === "builtin" ? "built in: no runner" : `the ${esc(r.type)} runner`);
-		setStep("p-back", esc(info?.backing ?? "none"), info?.backing ? "read only" : "this key reads no data");
+		setStep("p-back", esc(info?.backing ?? "none"), info?.backing ? (r.type === "code" ? "local Python" : "read only") : "this key reads no data");
 		const v = answer.value;
 		const preview = v === null ? "null" : typeof v === "string" ? v.slice(0, 80) : JSON.stringify(v).slice(0, 80);
 		setStep("p-rep", esc(preview), `${r.bytes.toLocaleString()} bytes · <span class="status s-${esc(r.status)}">${esc(r.status)}</span>`, r.status === "error" ? "refused" : "lit");
@@ -220,7 +283,7 @@ async function arcPage(id) {
 		declared = `<div class="card"><h4>as a key, it declares</h4><dl class="kv">
 			<dt>type</dt><dd>${typeTag(a.asKey.type)}</dd>
 			<dt>backing</dt><dd>${a.asKey.backing ? arcLink(a.asKey.backing) : "none"}</dd>
-			<dt>listed by</dt><dd>${a.asKey.listedCount.toLocaleString()} arcs${a.asKey.listedBy.length ? ": " + a.asKey.listedBy.slice(0, 6).map((x) => arcLink(x, short(x))).join(", ") + (a.asKey.listedCount > 6 ? ", …" : "") : ""}</dd>
+			<dt>listed by</dt><dd>${findButton(a.asKey.listedCount.toLocaleString() + " arcs", {key: a.id})}${a.asKey.listedBy.length ? ": " + a.asKey.listedBy.slice(0, 6).map((x) => arcLink(x, short(x))).join(", ") + (a.asKey.listedCount > 6 ? ", …" : "") : ""}</dd>
 		</dl></div>`;
 	}
 	if (a.asBacking) {
@@ -244,13 +307,13 @@ async function arcPage(id) {
 
 	const rows = a.keys.map((k, i) => `
 		<div class="keyrow">
-			<span class="k" data-arc="${esc(k.key)}" title="open the key: it's an arc too">${esc(k.key)}</span>
+			<span class="k">${k.type === "builtin" ? esc(k.key) : arcLink(k.key)}</span>
 			<span>${typeTag(k.type)}</span>
-			<span class="line">${esc(k.line) || '<span class="empty">no meaning written</span>'}</span>
-			<span><button data-ask="${i}">ask</button> <button class="ghost" data-more="${i}">args / source</button></span>
+			<span class="line">${esc(k.line) || '<span class="empty">no meaning written</span>'}${k.unavailable ? ` <b class="s-error">Unavailable · ${esc(k.unavailable)}</b>` : ""}</span>
+			<span><button data-ask="${i}">${k.type === "agent" ? "Run agent" : "ask"}</button> <button class="ghost" data-more="${i}">args / source</button></span>
 			<div class="askbox" id="box-${i}">
-				<label>args (JSON)</label><textarea rows="2" id="args-${i}">${k.key === "find" ? '{"query": "how many events"}' : k.key === "spread" ? '{"values": [1, 2, 3, 4]}' : k.key === "fetchContext" ? '{"question": "what is this?"}' : "{}"}</textarea>
-				${k.type !== "builtin" ? `<label>your own source instead of the key's (makes a variant; leave empty for the key's own)</label><textarea rows="4" id="src-${i}" placeholder="e.g. select count(*) as n from events"></textarea>` : ""}
+				<label for="args-${i}">args (JSON)</label><textarea rows="2" id="args-${i}">${k.key === "find" ? '{"view":"overview"}' : "{}"}</textarea>
+				${k.type !== "builtin" ? `<label for="src-${i}">your own source instead of the key's (makes a variant; leave empty for the key's own)</label><textarea rows="4" id="src-${i}"></textarea>` : ""}
 				${k.type === "agent" ? `<div class="receipt">agent key: this starts a real pi run and can take minutes.</div>` : ""}
 			</div>
 			<div style="grid-column:1/-1" id="out-${i}"></div>
@@ -260,6 +323,7 @@ async function arcPage(id) {
 		<span class="kind">${esc(a.kind)}</span>
 		<h2>${esc(a.id)}</h2>
 		<p class="lede">${KIND_LEDE[a.kind] ?? ""}</p>
+		${requestCopy(homeFind({view:"arc", id:a.id}))}
 		<div class="card"><h4>lists ${a.keys.length} key${a.keys.length === 1 ? "" : "s"} · ask it for any of them</h4>
 			${rows || '<div class="empty">nothing listed. asking it for anything is refused.</div>'}
 		</div>
@@ -268,25 +332,39 @@ async function arcPage(id) {
 			<div><div class="receipt" style="margin:0 0 4px">from this arc</div>${linksOut}</div>
 			<div><div class="receipt" style="margin:0 0 4px">to this arc</div>${linksIn}</div>
 		</div></div>
-		<p class="receipt">asked about ${a.asksAbout} time${a.asksAbout === 1 ? "" : "s"} · ${arcLink("home", "home → find {about}")} lists them</p>`;
+		<p class="receipt">asked about ${a.asksAbout} time${a.asksAbout === 1 ? "" : "s"} · ${findButton("Ask history", {about:a.id})}</p>
+		<details><summary>Check another key</summary>
+			<form id="check-key"><input aria-label="Key" required pattern="[a-zA-Z0-9][a-zA-Z0-9_.:\\-]*"><button>Ask</button></form>
+			<div id="checked"></div>
+		</details>`;
+
+	$("#check-key").onsubmit = async (event) => {
+		event.preventDefault();
+		const key = $("input", event.target).value;
+		const target = $("#checked");
+		if (a.keys.some((k) => k.key === key)) { target.textContent = "Listed above"; return; }
+		const request = { arc: a.id, key };
+		target.innerHTML = renderAnswer(request, await postAsk(request));
+	};
 
 	$("#view").querySelectorAll("[data-more]").forEach((b) => (b.onclick = () => $("#box-" + b.dataset.more).classList.toggle("open")));
 	$("#view").querySelectorAll("[data-ask]").forEach((b) => (b.onclick = async () => {
 		const i = b.dataset.ask, k = a.keys[i];
 		let args = {};
 		try { args = JSON.parse($("#args-" + i).value || "{}"); } catch { $("#out-" + i).innerHTML = `<div class="receipt s-error">args aren't valid JSON</div>`; return; }
-		const source = $("#src-" + i)?.value.trim() || undefined;
+		const source = $("#src-" + i)?.value || undefined;
+		const request = { arc: a.id, key: k.key, args, source };
+		if (k.type === "agent" && !confirm("Start an agent? This may incur charges.")) return;
+		if (k.type === "code" && source && !confirm("Run this Python source with your local permissions?")) return;
+		const target = $("#out-" + i), label = b.textContent;
 		b.disabled = true; b.textContent = "asking…";
-		const answer = await api("/api/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ arc: a.id, key: k.key, args, source }) });
-		b.disabled = false; b.textContent = "ask";
-		if (answer.error) { $("#out-" + i).innerHTML = `<div class="receipt s-error">${esc(answer.error)}</div>`; return; }
-		lightPipe(a.id, k.key, k, answer);
-		const v = answer.value;
-		const r = answer.receipt;
-		$("#out-" + i).innerHTML = `
-			<pre class="out">${esc(v === null ? "null" : typeof v === "string" ? v : JSON.stringify(v, null, 2))}</pre>
-			<div class="receipt"><span class="status s-${esc(r.status)}">${esc(r.status)}</span>${r.error ? " · " + esc(r.error) : ""} · ${r.bytes} bytes · ${r.ms} ms · receipt ${arcLink(r.id)}${r.variant ? " · ran as variant " + arcLink(r.variant) : ""}</div>`;
-		side();
+		try {
+			const answer = await postAsk(request);
+			if (target.isConnected && answer.receipt) lightPipe(a.id, k.key, k, answer);
+			target.innerHTML = renderAnswer(request, answer);
+			side();
+		} catch (error) { target.textContent = String(error); }
+		finally { b.disabled = false; b.textContent = label; }
 	}));
 }
 
@@ -296,7 +374,7 @@ $("#search").addEventListener("input", (e) => {
 	const q = e.target.value.trim();
 	if (!q) { $("#results").style.display = "none"; return; }
 	timer = setTimeout(async () => {
-		const answer = await api("/api/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ arc: "home", key: "find", args: { query: q, limit: 15 } }) });
+		const answer = await postAsk(homeFind({ query: q, limit: 15 }));
 		lightPipe("home", "find", { backing: null }, answer);
 		const hits = Array.isArray(answer.value) ? answer.value : [];
 		$("#results").innerHTML = hits.length
@@ -309,6 +387,7 @@ $("#search").addEventListener("input", (e) => {
 document.addEventListener("click", (e) => { if (!e.target.closest("#results, #search")) $("#results").style.display = "none"; });
 
 async function route() {
+	$("#find-output").replaceChildren();
 	if (!overviewData) await side();
 	const m = location.hash.match(/^#\/arc\/(.+)$/);
 	if (m) await arcPage(decodeURIComponent(m[1]));

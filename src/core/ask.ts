@@ -84,6 +84,7 @@ function begin(world: World, arc: string, key: string, args: Args, options: AskO
 		receipt.status = "unlisted";
 		return pending;
 	}
+	if (!args || typeof args !== "object" || Array.isArray(args)) return { ...pending, refused: new Error("args must be a JSON object") };
 	if (key === SOURCE || key === FIND) {
 		receipt.type = "builtin";
 		receipt.source = BUILTIN;

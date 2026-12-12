@@ -14,8 +14,7 @@
  * active transcript.
  */
 import { defineDoc } from "@earendil-works/pi-durable";
-import { legendLine } from "../core/find.ts";
-import { FIND, SOURCE } from "../core/home.ts";
+import { keyInfo } from "../core/find.ts";
 import type { World } from "../core/world.ts";
 
 export const HANDLE_FORMS = ["H1", "H2", "H3"] as const;
@@ -39,17 +38,9 @@ export function defineWorkingSet(fork: ForkMode = "asOf") {
 export type WorkingSetDoc = ReturnType<typeof defineWorkingSet>;
 export const WorkingSet = defineWorkingSet();
 
-const BUILTIN_LINES: Record<string, string> = {
-	[SOURCE]: "The code of this key, as text.",
-	[FIND]: "Find arcs: args {key} for arcs listing a key, {query} by id or by meaning, {about: arc} for receipts about an arc.",
-};
-
-function typeOf(world: World, key: string): string {
-	return key in BUILTIN_LINES ? "builtin" : (world.home.key(key)?.type ?? "unknown");
-}
-
 function line(world: World, key: string): string {
-	return `- ${key} (${typeOf(world, key)}): ${BUILTIN_LINES[key] ?? legendLine(world, key)}`;
+	const info = keyInfo(world, key);
+	return `- ${key} (${info.type}): ${info.line}`;
 }
 
 /** Arc lines and, for H3, legend lines for the keys they list that aren't in `explained`. */

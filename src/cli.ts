@@ -9,11 +9,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ask, askAsync, isBackground } from "./core/ask.ts";
 import type { Args } from "./core/runners.ts";
-import { readHomeFile, sync } from "./core/sync.ts";
+import { sync } from "./core/sync.ts";
 import { closeWorld, openWorld, REPO_ROOT } from "./core/world.ts";
 import { startUi } from "./ui/server.ts";
 
-const USAGE = "usage: arc sync [home.json] | arc ui [port] | arc get <arc> | arc ask <arc> <key> [args-json] [--source <file>]";
+const USAGE = "usage: arc sync [home.json] | arc ui [port] | arc get <arc> | arc ask <arc> <key> [args-json] [--source <file|->]\nDiscover keys with bin/arc ask home find '{\"view\":\"overview\"}'";
 
 async function main(argv: string[]): Promise<number> {
 	const [command, ...rest] = argv;
@@ -26,7 +26,7 @@ async function main(argv: string[]): Promise<number> {
 	try {
 		switch (command) {
 			case "sync": {
-				const report = sync(world, readHomeFile(rest[0] ?? join(REPO_ROOT, "home.json")));
+				const report = sync(world, rest[0] ?? join(REPO_ROOT, "home.json"));
 				console.log(JSON.stringify(report, null, 2));
 				return 0;
 			}
@@ -41,7 +41,7 @@ async function main(argv: string[]): Promise<number> {
 			}
 			case "ask": {
 				const at = rest.indexOf("--source");
-				const source = at >= 0 ? readFileSync(rest[at + 1], "utf-8") : undefined;
+				const source = at >= 0 ? readFileSync(rest[at + 1] === "-" ? 0 : rest[at + 1], "utf-8") : undefined;
 				const [arc, key, json] = at >= 0 ? rest.filter((_, i) => i !== at && i !== at + 1) : rest;
 				if (!arc || !key) {
 					console.error(USAGE);

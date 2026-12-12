@@ -15,6 +15,7 @@ import type { Context } from "@earendil-works/chord/context";
 import { type ConversationRecord, defineExtension, defineTool, type Extension, ProviderDoc, section, type ToolExecutionApi, type ToolRegistration, type Tx } from "@earendil-works/pi-durable";
 import { arr, int, map, obj, opt, str, unknown } from "@earendil-works/pi-schema";
 import { type Answer, ask, isBackground, render } from "../core/ask.ts";
+import { keyInfo } from "../core/find.ts";
 import type { Args } from "../core/runners.ts";
 import { declare, type World } from "../core/world.ts";
 import { type Job, Jobs } from "./jobs.ts";
@@ -77,7 +78,7 @@ function jobRow(job: Job) {
 	const base = { job: job.id, arc: job.arc, key: job.key };
 	if (!job.answer) return { ...base, status: "running", value: null };
 	const { status, value, receipt } = job.answer;
-	return { ...base, status, value, ...(receipt.error ? { error: receipt.error } : {}) };
+	return { ...base, status, value, receipt: receipt.id, ...(receipt.error ? { error: receipt.error } : {}) };
 }
 
 export function createArcExtension(options: ArcExtensionOptions): Extension {
@@ -132,10 +133,10 @@ export function createArcExtension(options: ArcExtensionOptions): Extension {
 		name: "arc_ask",
 		description:
 			"Ask an arc for one of the keys it lists and get the representation. A key is itself an arc: ask it for `source` to get its code, or `markdown` for its meaning. " +
-			"Pass `source` to run your own version of a key's code on the same arc; it only ever sees that arc. " +
-			"To find arcs, ask the `home` arc for `find`. Keys of type `agent` run in the background: asking returns a job id at once; collect it with arc_wait.",
+			"Pass `source` to run your own version of a key's code on the same arc. SQLite is scoped to that arc. Python runs with local permissions. " +
+			"To find arcs, ask the `home` arc for `find`. " + keyInfo(world, "find").line + " Keys of type `agent` run in the background: asking returns a job id at once; collect it with arc_wait.",
 		parameters: obj({ arc: str(), key: str(), args: opt(map(unknown())), source: opt(str()) }),
-		structuredOutputSchema: obj({ status: str(), value: unknown(), error: opt(str()) }),
+		structuredOutputSchema: obj({ status: str(), value: unknown(), receipt: opt(str()), error: opt(str()) }),
 		replay: "safe",
 		execute: async (args, api, context) => {
 			const askArgs = (args.args ?? {}) as Args;
@@ -149,7 +150,7 @@ export function createArcExtension(options: ArcExtensionOptions): Extension {
 			const { status, value, receipt } = answer;
 			return {
 				output: text(answerText(args.arc, args.key, answer)),
-				structuredOutput: { status, value, ...(receipt.error ? { error: receipt.error } : {}) },
+				structuredOutput: { status, value, receipt: receipt.id, ...(receipt.error ? { error: receipt.error } : {}) },
 				isError: status === "error",
 			};
 		},
@@ -161,7 +162,7 @@ export function createArcExtension(options: ArcExtensionOptions): Extension {
 			"Wait for background asks started by arc_ask. Pass job ids, or none to wait on every job still running. " +
 			"Returns when all are done or after `timeoutSeconds` (default 600); a job not done yet is reported as running and can be waited on again.",
 		parameters: obj({ jobs: opt(arr(str())), timeoutSeconds: opt(int({ minimum: 1, maximum: 1800 })) }),
-		structuredOutputSchema: obj({ jobs: arr(obj({ job: str(), arc: str(), key: str(), status: str(), value: unknown(), error: opt(str()) })), unknown: arr(str()) }),
+		structuredOutputSchema: obj({ jobs: arr(obj({ job: str(), arc: str(), key: str(), status: str(), value: unknown(), receipt: opt(str()), error: opt(str()) })), unknown: arr(str()) }),
 		replay: "safe",
 		execute: async (args) => {
 			const waited = await jobs.wait(args.jobs, (args.timeoutSeconds ?? 600) * 1000);

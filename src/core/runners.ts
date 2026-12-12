@@ -114,6 +114,7 @@ sys.stdout.write(json.dumps(fn(**kwargs), sort_keys=True, allow_nan=False))
 /** code: the source is Python defining a function; the last one defined is called with args by name, plus `arc` if it takes one. */
 const code: Runner = (source, arc, args, ctx) => {
 	const run = spawnSync(ctx.python, ["-I", "-c", BOOTSTRAP], {
+		cwd: ctx.backing?.location,
 		input: JSON.stringify({ source, arc, args }),
 		encoding: "utf-8",
 		timeout: 30_000,

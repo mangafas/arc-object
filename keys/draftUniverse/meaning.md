@@ -1,0 +1,4 @@
+Draft home.json additions and files for a context universe. Omit args for a worked example.
+Pass {name, subjects, views}. Name is a fresh identifier. Subjects maps arc ids to short orientation texts. Views maps key ids to {type, meaning, source, backing?}. Every subject lists all these keys plus <name>Guide. Use separate drafts for distinct sets of keys.
+Markdown source is a path under an existing folder backing, optionally containing {arc}. SQLite source is one query against an existing scoped backing. Graph uses "in kind" or "out kind" with links. Agent uses a harness header, --- and a prompt with a folder backing. Code is Python returning JSON, with named args and optional arc. Ask events, spread or fetchContext for source to inspect the conventions.
+Only the draft structure is checked here. Backing names refer to declarations you supply in home.json. No files are written.

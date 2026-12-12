@@ -1,4 +1,6 @@
 /** One real conversation on the context object: Sol, codemode, H3, the real home. */
+import { readFileSync } from "node:fs";
+import { openDraft } from "./draft-world.ts";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { MemoryStorage, ProviderDoc } from "@earendil-works/pi-durable";
 import { ask } from "./core/ask.ts";
@@ -7,11 +9,13 @@ import { openArc } from "./harness/open.ts";
 import { createSpikeModels, REAL_AGENT, releaseModelConnections } from "./model.ts";
 
 const context = BACKGROUND_CONTEXT;
-const world = openWorld();
+const draft = process.env.ARC_DRAFT;
+const trial = draft ? openDraft(JSON.parse(readFileSync(draft, "utf8")), JSON.parse(process.env.ARC_BACKINGS ?? "{}")) : undefined;
+const world = trial?.world ?? openWorld();
 const hold = process.argv.slice(2);
 const opened = await openArc({ world, storage: new MemoryStorage(), models: createSpikeModels(), agent: { ...REAL_AGENT, thinkingLevel: "low" }, hold });
 try {
-	const question = `Which held session has more events in total, and which provider made it? Reply as: <id> <provider>`;
+	const question = process.env.ARC_QUESTION ?? `Which held session has more events in total, and which provider made it? Reply as: <id> <provider>`;
 	const started = Date.now();
 	const settled = await (await opened.root.submit({ type: "input", content: question }, context)).wait(context);
 	const view = await opened.root.context(context);
@@ -28,6 +32,7 @@ try {
 	}, null, 2));
 } finally {
 	await opened.close();
-	closeWorld(world);
+	if (trial) trial.close();
+	else closeWorld(world);
 	releaseModelConnections();
 }

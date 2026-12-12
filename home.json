@@ -1,10 +1,19 @@
 {
   "backings": {
+    "repoSubjects": { "location": "universes/repo" },
+    "authors": { "location": "author" },
+    "arcRepo": { "location": "src/core" },
     "ctx": { "location": "~/.ctx/work.sqlite", "scope": { "sessions": "id", "events": "session_id" } },
     "notes": { "location": "~/code/arc-core/vault/arcs" },
     "arc-core": { "location": "~/code/arc-core" }
   },
   "keys": {
+    "askLogic": { "backing": "arcRepo", "type": "markdown" },
+    "repoGuide": { "backing": "repoSubjects", "type": "markdown" },
+    "runnerLogic": { "backing": "arcRepo", "type": "markdown" },
+    "syncLogic": { "backing": "arcRepo", "type": "markdown" },
+    "authoring": { "type": "markdown", "backing": "authors" },
+    "draftUniverse": { "type": "code" },
     "events": { "type": "sqlite", "backing": "ctx" },
     "provider": { "type": "sqlite", "backing": "ctx" },
     "spread": { "type": "code" },
@@ -12,6 +21,8 @@
     "fetchContext": { "type": "agent", "backing": "arc-core" }
   },
   "populations": {
+    "repo": { "backing": "repoSubjects", "ids": "*.md", "keys": ["repoGuide", "syncLogic", "askLogic", "runnerLogic"] },
+    "authors": { "backing": "authors", "ids": "*.md", "keys": ["authoring", "draftUniverse"] },
     "sessions": { "backing": "ctx", "ids": "select id from sessions where deleted_at_ms is null", "keys": ["events", "provider", "spread"] },
     "notes": { "backing": "notes", "ids": "*.md", "keys": ["note", "fetchContext"] }
   }

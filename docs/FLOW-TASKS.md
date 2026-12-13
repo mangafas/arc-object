@@ -6,6 +6,10 @@ repository-relative path ownership, scopes every checkpoint, and makes the
 orchestrator the only integrator. `flow` never launches or depends on a model
 CLI; Codex, Claude Code, pi, and other harnesses use the same commands.
 
+The [verification research brief](FLOW-VERIFICATION.md) explores how to
+check a proposed integration before it reaches `main`. The commands below
+describe the current workflow.
+
 ## Lifecycle
 
 The orchestrator starts tasks from the clean `main` checkout:

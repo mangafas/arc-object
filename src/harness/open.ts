@@ -7,14 +7,14 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { Models } from "@earendil-works/pi-ai";
 import { CodemodeSandbox } from "@earendil-works/pi-codemode";
-import { type AgentChange, type Conversation, createRegistry, defineExtension, Harness, type HarnessOptions, type Registry, section, type Storage } from "@earendil-works/pi-durable";
+import { type AgentChange, type Conversation, type Extension, createRegistry, defineExtension, Harness, type HarnessOptions, section, type Storage } from "@earendil-works/pi-durable";
 import { createCodemodeExtension } from "@earendil-works/pi-durable/codemode";
 import type { World } from "../core/world.ts";
-import { conversationCreated, createArcExtension } from "./extension.ts";
+import { conversationCreated, createArcExtension, type Evaluate } from "./extension.ts";
 import { Jobs } from "./jobs.ts";
-import { type HandleForm, WorkingSet, type WorkingSetDoc } from "./working-set.ts";
+import { type HandleForm, WorkingSet } from "./working-set.ts";
 
-export const GUIDE = [
+const GUIDE = [
 	"You work with arcs. An arc is an id plus the keys it lists.",
 	"Asking an arc for one of its keys gives a representation: the output of running that key's code on the arc.",
 	"A key is itself an arc. Ask a key for `source` to get its code, or for `markdown` to get its meaning.",
@@ -24,6 +24,9 @@ export const GUIDE = [
 const CODEMODE_GUIDE = "Use the codemode tool: write one script that calls the arc tools, computes what you need, and returns only what you need to read.";
 
 export interface OpenOptions {
+	/** Explicit evaluator capability. Never passed to answering sessions. */
+	evaluate?: Evaluate;
+	observer?: Extension;
 	world: World;
 	storage: Storage;
 	models: Models;
@@ -35,44 +38,29 @@ export interface OpenOptions {
 	codemode?: boolean;
 	/** Arcs held when the root conversation starts. */
 	hold?: string[];
-	doc?: WorkingSetDoc;
 	harness?: Partial<HarnessOptions>;
 }
 
 export interface Opened {
 	harness: Harness;
 	root: Conversation;
-	registry: Registry;
-	jobs: Jobs;
 	close(): Promise<void>;
 }
 
 const context = BACKGROUND_CONTEXT;
 
-export function buildRegistry(options: Pick<OpenOptions, "world" | "handleForm" | "codemode" | "doc">): { registry: Registry; jobs: Jobs; sandbox?: CodemodeSandbox } {
-	const registry = createRegistry();
-	const codemode = options.codemode ?? true;
-	registry.install(defineExtension({ name: "arc-guide", sections: [section("arcs", () => (codemode ? `${GUIDE}\n${CODEMODE_GUIDE}` : GUIDE))] }));
-	const jobs = new Jobs();
-	registry.install(createArcExtension({ world: options.world, handleForm: options.handleForm, doc: options.doc, jobs }));
-	if (!codemode) return { registry, jobs };
-	const sandbox = new CodemodeSandbox({ memoryLimitBytes: 256 * 1024 * 1024 });
-	registry.install(createCodemodeExtension({ sandbox, models: false }));
-	return { registry, jobs, sandbox };
-}
-
-/** With codemode, the model is offered only the codemode tool; the arc tools stay enabled so scripts can call them. */
-export function modelTools(registry: Registry, codemode: boolean): AgentChange {
-	if (!codemode) return {};
-	const tool = registry.snapshot().tools().find(({ tool }) => tool.name === "codemode")!.tool;
-	return { modelTools: [tool] };
-}
-
 export async function openArc(options: OpenOptions): Promise<Opened> {
-	const codemode = options.codemode ?? true;
-	const { registry, jobs, sandbox } = buildRegistry(options);
-	const doc = options.doc ?? WorkingSet;
-	const created = conversationCreated(options.world);
+	const { world, handleForm, evaluate, codemode = true } = options;
+	const registry = createRegistry();
+	const jobs = new Jobs();
+	const guide = codemode ? `${GUIDE}\n${CODEMODE_GUIDE}` : GUIDE;
+	registry.install(defineExtension({ name: "arc-guide", sections: [section("arcs", () => guide)] }));
+	registry.install(createArcExtension({ world, handleForm, evaluate, jobs }));
+	const sandbox = codemode ? new CodemodeSandbox({ memoryLimitBytes: 256 * 1024 * 1024 }) : undefined;
+	if (sandbox) registry.install(createCodemodeExtension({ sandbox, models: false }));
+	if (options.observer) registry.install(options.observer);
+
+	const created = conversationCreated(world);
 	const harness = await Harness.open(
 		options.storage,
 		{
@@ -86,18 +74,19 @@ export async function openArc(options: OpenOptions): Promise<Opened> {
 		},
 		context,
 	);
-	const hold = (options.hold ?? []).filter((id) => options.world.home.has(id));
+	const hold = (options.hold ?? []).filter((id) => world.home.has(id));
+	// Arc tools stay callable inside scripts. Only codemode is offered to the model.
+	const agent = { ...options.agent };
+	if (codemode) agent.modelTools = [registry.snapshot().tools().find(({ tool }) => tool.name === "codemode")!.tool];
 	const root = await harness.root(context, {
-		agent: { ...options.agent, ...modelTools(registry, codemode) },
+		agent,
 		init: async (tx, conversationId) => {
-			if (hold.length) (await tx.doc(doc, conversationId)).ids.push(...hold);
+			if (hold.length) (await tx.doc(WorkingSet, conversationId)).ids.push(...hold);
 		},
 	});
 	return {
 		harness,
 		root,
-		registry,
-		jobs,
 		close: async () => {
 			await jobs.cancelAll();
 			await harness.close(context);

@@ -10,11 +10,13 @@ import { type BackingDecl, FIND, Home, HOME_ARC, type KeyDecl, MARKDOWN, SOURCE 
 import { Links } from "./links.ts";
 import { Receipts } from "./receipts.ts";
 import { type Harness, HARNESSES } from "./runners.ts";
-import { DirSources, type KeySources, LayeredSources } from "./sources.ts";
+import { KeySources } from "./sources.ts";
 
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
 export interface World {
+	/** Reviewed answering drafts can restrict asks to declared sources. */
+	variants?: boolean;
 	home: Home;
 	dataDir: string;
 	keysDir: string;
@@ -83,7 +85,7 @@ export function openWorld(options: WorldOptions = {}): World {
 		home, dataDir, keysDir,
 		links: new Links(join(dataDir, "links.sqlite3"), home),
 		receipts: new Receipts(join(dataDir, "receipts.sqlite3")),
-		sources: new LayeredSources(new DirSources(keysDir), new DirSources(join(dataDir, "variants"))),
+		sources: new KeySources(keysDir, join(dataDir, "variants")),
 		root,
 		python: options.python ?? process.env.ARC_PYTHON ?? "python3",
 		harnesses: options.harnesses ?? HARNESSES,

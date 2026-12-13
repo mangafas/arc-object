@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join } from "node:path";
 import { assertId, type Type } from "./home.ts";
 
-export const EXTENSIONS: Record<Type, string> = {
+const EXTENSIONS: Record<Type, string> = {
 	markdown: ".path",
 	sqlite: ".sql",
 	code: ".py",
@@ -15,58 +15,30 @@ export const EXTENSIONS: Record<Type, string> = {
 	graph: ".graph",
 };
 
-export interface KeySources {
-	read(key: string): string | undefined;
-	/** Write a key's source. Only variants are written at run time. */
-	write(key: string, type: Type, source: string): void;
-}
+/** Shipped keys take precedence. Only variants are written at runtime. */
+export class KeySources {
+	readonly keys: string;
+	readonly variants: string;
 
-export class DirSources implements KeySources {
-	readonly dir: string;
-
-	constructor(dir: string) {
-		this.dir = dir;
-	}
-
-	private file(key: string): string | undefined {
-		const folder = join(this.dir, key);
-		if (!existsSync(folder)) return undefined;
-		const name = readdirSync(folder).find((f) => f.startsWith("source."));
-		return name && join(folder, name);
+	constructor(keys: string, variants: string) {
+		this.keys = keys;
+		this.variants = variants;
 	}
 
 	read(key: string): string | undefined {
 		assertId(key);
-		const file = this.file(key);
-		return file && readFileSync(file, "utf-8");
+		for (const root of [this.keys, this.variants]) {
+			const folder = join(root, key);
+			if (!existsSync(folder)) continue;
+			const name = readdirSync(folder).find((file) => file.startsWith("source."));
+			if (name) return readFileSync(join(folder, name), "utf-8");
+		}
 	}
 
 	write(key: string, type: Type, source: string): void {
 		assertId(key);
-		const folder = join(this.dir, key);
+		const folder = join(this.variants, key);
 		mkdirSync(folder, { recursive: true });
 		writeFileSync(join(folder, `source${EXTENSIONS[type]}`), source);
-	}
-}
-
-/** Read from each in turn; write to the last. Shipped keys first, variants after. */
-export class LayeredSources implements KeySources {
-	readonly layers: KeySources[];
-
-	constructor(...layers: KeySources[]) {
-		if (!layers.length) throw new Error("no source layers");
-		this.layers = layers;
-	}
-
-	read(key: string): string | undefined {
-		for (const layer of this.layers) {
-			const source = layer.read(key);
-			if (source !== undefined) return source;
-		}
-		return undefined;
-	}
-
-	write(key: string, type: Type, source: string): void {
-		this.layers[this.layers.length - 1].write(key, type, source);
 	}
 }

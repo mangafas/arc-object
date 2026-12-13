@@ -8,10 +8,10 @@
  * Every ask leaves a receipt, and the receipt is an arc.
  */
 import { createHash } from "node:crypto";
-import { type BackingDecl, FIND, HOME_ARC, SOURCE, type Type } from "./home.ts";
+import { FIND, HOME_ARC, SOURCE, type Type } from "./home.ts";
 import { find } from "./find.ts";
 import { type Receipt, receiptId, type Status } from "./receipts.ts";
-import { type Args, ASYNC_RUNNERS, type Json, RUNNERS } from "./runners.ts";
+import { type Args, type Json, RUNNERS } from "./runners.ts";
 import { resolveBacking, type World } from "./world.ts";
 
 export interface Answer {
@@ -63,48 +63,47 @@ export function variantId(key: string, source: string): string {
 interface Pending {
 	started: number;
 	receipt: Receipt;
-	/** Set when nothing is left to run: a built-in key, or a key with no source. */
-	value?: Json;
-	run?: { type: Type; source: string; backing?: BackingDecl };
-	/** Thrown into the receipt before anything runs. */
-	refused?: Error;
 }
 
-/** Everything before a runner runs: authority, the variant, the receipt's input side. */
-function begin(world: World, arc: string, key: string, args: Args, options: AskOptions): Pending {
-	const started = performance.now();
-	const receipt = emptyReceipt(arc, key, args, options);
-	const pending: Pending = { started, receipt };
+function run(world: World, receipt: Receipt, args: Args, options: AskOptions, allowAgent: boolean): Json | Promise<Json> {
+	const { arc, key } = receipt;
 	const subject = world.home.get(arc);
 	if (!subject) {
 		receipt.status = "unknown-arc";
-		return pending;
+		return null;
 	}
 	if (!subject.keys.includes(key)) {
 		receipt.status = "unlisted";
-		return pending;
+		return null;
 	}
-	if (!args || typeof args !== "object" || Array.isArray(args)) return { ...pending, refused: new Error("args must be a JSON object") };
+	if (!args || typeof args !== "object" || Array.isArray(args)) throw new Error("args must be a JSON object");
 	if (key === SOURCE || key === FIND) {
 		receipt.type = "builtin";
 		receipt.source = BUILTIN;
-		if (options.source !== undefined) return { ...pending, refused: new Error(`\`${key}\` is built in and has no variants`) };
-		if (key === SOURCE) return { ...pending, value: world.sources.read(arc) ?? "" };
-		return { ...pending, value: arc === HOME_ARC ? find(world, args) : [] };
+		if (options.source !== undefined) throw new Error(`\`${key}\` is built in and has no variants`);
+		if (key === SOURCE) return world.sources.read(arc) ?? "";
+		return arc === HOME_ARC ? find(world, args) : [];
 	}
 	const decl = world.home.key(key);
-	if (!decl) return { ...pending, refused: new Error(`listed key is not declared: ${key}`) };
-	receipt.type = decl.type;
+	if (!decl) throw new Error(`listed key is not declared: ${key}`);
+	const { type } = decl;
+	receipt.type = type;
 	const own = world.sources.read(key);
 	let source = own;
 	if (options.source !== undefined && options.source !== own) {
+		if (world.variants === false) throw new Error("variants disabled in this home");
 		source = options.source;
-		receipt.variant = mintVariant(world, key, decl.type, decl.backing, source);
+		receipt.variant = mintVariant(world, key, type, decl.backing, source);
 	}
-	if (source === undefined) return { ...pending, value: null };
+	if (source === undefined) return null;
 	receipt.source = fingerprint(source);
 	const backing = decl.backing === undefined ? undefined : world.home.backing(decl.backing);
-	return { ...pending, run: { type: decl.type, source, backing: backing && resolveBacking(world, backing) } };
+	const { dataDir, python, harnesses, agentTimeoutMs } = world;
+	if (type === "agent" && !allowAgent) throw new Error(`${key} is an ${type} key and has to be awaited: use askAsync`);
+	return RUNNERS[type](source, arc, args, {
+		dataDir, python, harnesses, agentTimeoutMs, signal: options.signal,
+		backing: backing && resolveBacking(world, backing),
+	});
 }
 
 /** A variant is an arc: it lists `source` and `variantOf`, links to the key it proxies, and has that key's type and backing. */
@@ -167,52 +166,29 @@ function emptyReceipt(arc: string, key: string, args: Args, options: AskOptions)
 	};
 }
 
-function context(world: World, backing: BackingDecl | undefined, signal?: AbortSignal) {
-	return { backing, dataDir: world.dataDir, python: world.python, harnesses: world.harnesses, agentTimeoutMs: world.agentTimeoutMs, signal };
-}
-
 /** Whether this ask has to be awaited (an agent key). False when it would be refused. */
 export function isBackground(world: World, arc: string, key: string): boolean {
 	if (!world.home.get(arc)?.keys.includes(key)) return false;
-	const type = world.home.key(key)?.type;
-	return type !== undefined && type in ASYNC_RUNNERS;
+	return world.home.key(key)?.type === "agent";
 }
 
-/** The verb, for everything that answers at once. An agent key is refused here: use `askAsync`. */
+function execute(world: World, arc: string, key: string, args: Args, options: AskOptions, allowAgent: boolean) {
+	const pending = { started: performance.now(), receipt: emptyReceipt(arc, key, args, options) };
+	const done = (value: Json) => finish(world, pending, value, undefined, options.during);
+	const failed = (error: unknown) => finish(world, pending, null, error, options.during);
+	let value;
+	try {
+		value = run(world, pending.receipt, args, options, allowAgent);
+	} catch (error) {
+		return failed(error);
+	}
+	return value instanceof Promise ? value.then(done, failed) : done(value);
+}
+
 export function ask(world: World, arc: string, key: string, args: Args = {}, options: AskOptions = {}): Answer {
-	let pending: Pending;
-	try {
-		pending = begin(world, arc, key, args, options);
-	} catch (error) {
-		return finish(world, { started: performance.now(), receipt: emptyReceipt(arc, key, args, options) }, null, error, options.during);
-	}
-	if (pending.refused) return finish(world, pending, null, pending.refused, options.during);
-	if (!pending.run) return finish(world, pending, pending.value ?? null, undefined, options.during);
-	const { type, source, backing } = pending.run;
-	if (type in ASYNC_RUNNERS) return finish(world, pending, null, new Error(`${key} is an ${type} key and has to be awaited: use askAsync`), options.during);
-	try {
-		return finish(world, pending, RUNNERS[type as keyof typeof RUNNERS](source, arc, args, context(world, backing)), undefined, options.during);
-	} catch (error) {
-		return finish(world, pending, null, error, options.during);
-	}
+	return execute(world, arc, key, args, options, false) as Answer;
 }
 
-/** The same verb, awaited. Works for every type; the one way to run an agent key. */
 export async function askAsync(world: World, arc: string, key: string, args: Args = {}, options: AskOptions = {}): Promise<Answer> {
-	let pending: Pending;
-	try {
-		pending = begin(world, arc, key, args, options);
-	} catch (error) {
-		return finish(world, { started: performance.now(), receipt: emptyReceipt(arc, key, args, options) }, null, error, options.during);
-	}
-	if (pending.refused) return finish(world, pending, null, pending.refused, options.during);
-	if (!pending.run) return finish(world, pending, pending.value ?? null, undefined, options.during);
-	const { type, source, backing } = pending.run;
-	try {
-		const ctx = context(world, backing, options.signal);
-		const value = type in ASYNC_RUNNERS ? await ASYNC_RUNNERS[type as keyof typeof ASYNC_RUNNERS](source, arc, args, ctx) : RUNNERS[type as keyof typeof RUNNERS](source, arc, args, ctx);
-		return finish(world, pending, value, undefined, options.during);
-	} catch (error) {
-		return finish(world, pending, null, error, options.during);
-	}
+	return execute(world, arc, key, args, options, true);
 }

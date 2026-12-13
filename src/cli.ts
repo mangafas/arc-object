@@ -1,20 +1,22 @@
 /**
  * arc sync [home.json]                  load declarations, make arcs from populations
  * arc get <arc>                         the arc: its id and the keys it lists
+ * arc run <evaluation> <id...> [--max-sessions N] [--max-input-tokens N] [--max-cost-usd N]
  * arc ui [port]                        a local page over the home, default port 4747
  * arc ask <arc> <key> [args-json] [--source <file>]
  *                                       the representation, then the receipt on stderr
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ask, askAsync, isBackground } from "./core/ask.ts";
+import { askAsync } from "./core/ask.ts";
 import type { Args } from "./core/runners.ts";
 import { sync } from "./core/sync.ts";
 import { closeWorld, openWorld, REPO_ROOT } from "./core/world.ts";
+import { migrateJudgements } from "./evaluation/judgement.ts";
 import { runLocal } from "./harness/local.ts";
 import { startUi } from "./ui/server.ts";
 
-const USAGE = "usage: arc sync [home.json] | arc run <operation-json> | arc ui [port] | arc get <arc> | arc ask <arc> <key> [args-json] [--source <file|->]\nDiscover keys with bin/arc ask home find '{\"view\":\"overview\"}'";
+const USAGE = "usage: arc sync [home.json] | arc run <evaluation> <id...> | arc ui [port] | arc get <arc> | arc ask <arc> <key> [args-json] [--source <file|->]\nDiscover keys with bin/arc ask home find '{\"view\":\"overview\"}'";
 
 async function main(argv: string[]): Promise<number> {
 	const [command, ...rest] = argv;
@@ -28,7 +30,11 @@ async function main(argv: string[]): Promise<number> {
 		switch (command) {
 			case "run": {
 				try {
-					if (rest.length !== 1) throw new Error(USAGE);
+					if (rest.length !== 1 || !rest[0].startsWith("{")) {
+						const { runArgs } = await import("./evaluation/offline.ts");
+						console.log(JSON.stringify(await runArgs(world, rest), null, 2));
+						return 0;
+					}
 					console.log(JSON.stringify(await runLocal(world, JSON.parse(rest[0])), null, 2));
 					return 0;
 				} catch (error) {
@@ -38,6 +44,8 @@ async function main(argv: string[]): Promise<number> {
 			}
 			case "sync": {
 				const report = sync(world, rest[0] ?? join(REPO_ROOT, "home.json"));
+				migrateJudgements(world);
+				report.arcs = world.home.count();
 				console.log(JSON.stringify(report, null, 2));
 				return 0;
 			}
@@ -59,8 +67,7 @@ async function main(argv: string[]): Promise<number> {
 					return 1;
 				}
 				const args = (json ? JSON.parse(json) : {}) as Args;
-				const options = source === undefined ? {} : { source };
-				const answer = isBackground(world, arc, key) ? await askAsync(world, arc, key, args, options) : ask(world, arc, key, args, options);
+				const answer = await askAsync(world, arc, key, args, { source });
 				if (answer.value !== null) console.log(typeof answer.value === "string" ? answer.value : JSON.stringify(answer.value, null, 2));
 				console.error(JSON.stringify(answer.receipt));
 				return answer.status === "ok" || answer.status === "empty" ? 0 : 2;

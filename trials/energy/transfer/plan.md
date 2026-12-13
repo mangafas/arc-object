@@ -1,0 +1,7 @@
+# Energy transfer 1
+
+Freeze before authorship. Two independent Sol high sessions receive the same Arc Author guidance, engine source and adapter contract. One designs broad access, one designs selective access. No questions, reference answers, previous universes, consumer traces or scores are supplied. Only reviewed pure Python projections of the same verified engine are eligible. Freeze both proposals before consumption. No edits based on outcomes.
+
+Each cell starts a fresh Sol high Pi Durable session, H3, codemode, variants off, holding energyPortfolioDesk. Use the same pinned data, exact prompt and scorer for both designs. First repeat runs gas (broad then selective), limits (selective then broad), volatility (broad then selective). Second repeat reverses the entire sequence. No retries. Keep failures in the denominator at zero credit. Report infrastructure errors separately. Compare the total number of correct fields out of 24 per design first, then cumulative consumer input tokens including cache reads and writes. With incomplete token coverage withhold an efficiency verdict. Show per-question results and exact-answer counts. Account for one-time authorship separately.
+
+This measures the two realized designs on three synthetic portfolio questions. Repeats measure sensitivity to a new session on the same question. This is a development experiment separate from the historical E0 protocol. The questions are withheld through tool and prompt restrictions. No OS sandbox or independent test corpus is claimed.

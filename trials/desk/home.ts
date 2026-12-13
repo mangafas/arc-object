@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { REPO_ROOT } from "../../src/core/world.ts";
 
 const file = readHomeFile(join(REPO_ROOT, "home.json"));
-const { step4, local, studies } = file.populations!;
-const populations = { step4, local, studies };
+const { step4, local, studies, evaluations } = file.populations!;
+const populations = { step4, local, studies, evaluations };
 const selected = Object.values(populations);
 const keys = Object.fromEntries(selected.flatMap(p => p.keys).map(id => [id, file.keys![id]]));
 const ids = new Set([...selected.map(p => p.backing), ...Object.values(keys).map(key => key.backing!)]);

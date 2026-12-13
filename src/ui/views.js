@@ -14,7 +14,7 @@ var deskViews = (() => {
 			incorrect: kind === "study" ? "Fail" : "Incorrect answer",
 			abstained: "Declined to answer", error: "Execution error", missing: "Missing record",
 			pending: "Pending", inconclusive: "Inconclusive", pass: "Pass", fail: "Fail",
-			partial: "Partial", blocked: "Blocked", unknown: "Unknown",
+			partial: "Partial", invalid: "Invalid submission", blocked: "Blocked", unknown: "Unknown",
 		};
 		return Object.hasOwn(labels, value) ? labels[value] : "Unrated";
 	}
@@ -92,5 +92,20 @@ var deskViews = (() => {
 		return `<section class="evidence">${gap}${body}</section>`;
 	}
 
-	return {answer, evidence, outcome, status};
+	// Verification of the saved record: red (changed, or contaminated), unknown (unverifiable), or ok.
+	function integrity(a) {
+		const v = a?.integrity;
+		if (!v || v.state === "ok") return "";
+		return (a.excluded ? "Contaminated, excluded from measures" : v.state === "red" ? "Evidence red" : "Evidence unknown")
+			+ ": " + v.reasons.map(r => r.code).join(", ");
+	}
+	function integrityPanel(r) {
+		const v = r?.integrity;
+		if (!v || v.state === "ok") return "";
+		const title = r.excluded ? "Contaminated · excluded from measures by default" : v.state === "red" ? "Evidence red" : "Evidence unknown";
+		return `<div class="integrity" data-integrity="${esc(r.excluded ? "contaminated" : v.state)}" role="note"><b>${esc(title)}</b>
+			<ul>${v.reasons.map(x => `<li><code>${esc(x.code)}</code> ${esc(x.detail)}</li>`).join("")}</ul></div>`;
+	}
+
+	return {answer, evidence, integrity, integrityPanel, outcome, status};
 })();

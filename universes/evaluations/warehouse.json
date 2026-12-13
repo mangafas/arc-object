@@ -1,0 +1,15 @@
+{
+  "title": "Warehouse access",
+  "goal": "Can the subject identify the stock code and units per case?",
+  "subject": "inventory",
+  "driver": "arc-pi",
+  "snapshot": {},
+  "scoring": "One point per correct field.",
+  "questions": {"stock":{"prompt":"What is the stock code and units per case?", "format":"Return code and count."}},
+  "references": {"stock":{"code":"Q9","count":12}},
+  "universes": {"book":{"name":"inventory","subjects":{"stockroom":"One case of Q9 has twelve units."}}},
+  "conditions": {
+    "guide": {"universe":"book"},
+    "inline": {"driver":"model","inline":"One case of Q9 has twelve units."}
+  }
+}

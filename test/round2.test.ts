@@ -22,7 +22,7 @@ test("a deliberate operation crosses clients, while inspections and denied comma
 	const cli = (...args: string[]) => JSON.parse(execFileSync("bin/arc", args, { env, stdio: "pipe" }).toString());
 	const world = openWorld({ dataDir });
 	t.after(() => { closeWorld(world); rmSync(dataDir, { recursive: true, force: true }); });
-	const start = { action: "start", id: "one", pauseAfterOne: true };
+	const start = { action: "evaluate", arc:"workbench", id: "one", grant:{pauseAfterOne:true} };
 	await assert.rejects(runLocal(world, start), /workbench/);
 	const file = join(dataDir, "desk.json");
 	writeFileSync(file, execFileSync(process.execPath, ["trials/desk/home.ts"]));
@@ -71,14 +71,14 @@ test("a deliberate operation crosses clients, while inspections and denied comma
 	assert.equal(paused.completed, 1);
 	assert.deepEqual(cli("ask", first.arc, "localRun"), paused);
 	assert.equal(cli("run", JSON.stringify(start)).id, first.id);
-	assert.equal((await operate({action:"resume", id:first.id})).arc, first.arc);
+	assert.equal((await operate({action:"resume", arc:"workbench", id:first.id})).arc, first.arc);
 	const done = await waitFor("one", "completed");
 	assert.deepEqual(done.attempts[0], paused.attempts[0]);
 	assert.equal(done.completed, 4);
 	const second = await operate({ ...start, id:"two" });
 	assert.equal(second.arc, "trial.two");
 	await waitFor("two", "interrupted");
-	cli("run", JSON.stringify({ action:"resume", id:"two" }));
+	cli("run", JSON.stringify({ action:"resume", arc:"workbench", id:"two" }));
 	await waitFor("two", "completed");
 	const request = { arc: second.arc, key:"experiment", args:{scope:"all"} };
 	const report = await read(request);

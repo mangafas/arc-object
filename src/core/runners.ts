@@ -240,5 +240,4 @@ const agent: AsyncRunner = async (source, arc, args, ctx) => {
 	}
 };
 
-export const RUNNERS: Record<Exclude<Type, "agent">, Runner> = { markdown, sqlite, code, graph };
-export const ASYNC_RUNNERS: Record<"agent", AsyncRunner> = { agent };
+export const RUNNERS = { markdown, sqlite, code, graph, agent } satisfies Record<Exclude<Type, "agent">, Runner> & { agent: AsyncRunner };

@@ -1,0 +1,2 @@
+List assessments for a saved attempt with {id}, or ask a judgement arc for its immutable record.
+Use {id,view:"target"} to see the field names and evidence. To write a review pass {"action":"review","arc":"step4Spike","attempt":"<id>","reviewer":"Sam","fields":{"answer":"justified abstention"},"note":"The required data was absent."} to bin/arc run or tools.arc_run({input}). Use a verdict for every field. For offline scoring use {"action":"rescore","arc":"step4Spike","attempt":"<id>"}. A rubric requires a separate agent grant.

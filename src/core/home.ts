@@ -11,9 +11,6 @@ import { DatabaseSync, type StatementSync } from "node:sqlite";
 export const TYPES = ["markdown", "sqlite", "code", "agent", "graph"] as const;
 export type Type = (typeof TYPES)[number];
 
-/** Types whose runner takes long enough that it has to be awaited. */
-export const BACKGROUND_TYPES: readonly Type[] = ["agent"];
-
 /** The built-in keys. They sit at the bottom and are not arcs. */
 export const SOURCE = "source";
 export const FIND = "find";
@@ -87,7 +84,6 @@ export class Home {
 		`);
 		const p = (sql: string) => this.db.prepare(sql);
 		this.s = {
-			insert: p("insert into arcs (id) values (?)"),
 			insertIfMissing: p("insert or ignore into arcs (id) values (?)"),
 			has: p("select 1 from arcs where id = ?"),
 			listed: p("select key from listings where arc = ? order by pos"),
@@ -122,9 +118,7 @@ export class Home {
 
 	/** Create an arc. Throws if the id exists. */
 	create(id: string): Arc {
-		assertId(id);
-		if (this.has(id)) throw new Error(`arc exists: ${id}`);
-		this.s.insert.run(id);
+		if (!this.ensure(id)) throw new Error(`arc exists: ${id}`);
 		return { id, keys: [] };
 	}
 

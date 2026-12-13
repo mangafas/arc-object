@@ -6,6 +6,36 @@ decisions taken after it are in
 `~/code/arc-core/docs/context-dump/session_2026-11-28.md`. Read that once if
 you're starting cold.
 
+## Minimum context, maximum knowledge
+
+Maximise what a person or agent can do per concept they have to learn.
+Start from the questions and actions people need, including one you didn't
+design for. Find the smallest set of independent ideas that compose to
+express them. Try removing each idea. What becomes impossible, error-prone
+or expensive? A single "do anything" tool that makes everyone reconstruct
+the domain is expensive too.
+
+Apply this to data, execution, evaluation and UI. Give common tasks a short,
+obvious path through the same underlying operations. Keep the scope, meaning
+and evidence behind a result recoverable, including what is unknown. Show
+only what's needed now. Check what the user must learn, what reaches the
+model and how much work the backing does as the data grows. Add a primitive
+only when a concrete case shows why composition falls short.
+
+## Every feature: two checks
+
+A feature is done when it passes both, and the hand-off says how:
+
+1. **Three surfaces.** It exists as code in the backend (`src/core/` or its
+   own `src/<area>/`, like `src/evaluation/`), it shows in every UI that
+   covers its domain (`src/ui/`, the desk), and it is a key on an arc
+   (`keys/` + `home.json`) so an agent can `ask` it. The UI and the key both
+   call the same backend code. If a surface truly doesn't fit, name it and
+   say why.
+2. **Fewest primitives.** Put it through the section above: build it by
+   composing existing keys, types and links. A new primitive comes with the
+   concrete case composition couldn't handle, written in the hand-off.
+
 ## The model
 
 - **arc**: an id. An arc with nothing else is still an arc. Only the home

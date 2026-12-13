@@ -29,6 +29,7 @@ test("compare by repeat, preserve missing usage and distinguish a lost trace fro
 	// Pin a synthetic corpus in the disposable backing. No production override for digest checks.
 	store("evidence/spike.py", readFileSync("src/evidence/spike.py", "utf8") +
 		`\n_original = read_spike\ndef read_spike(): return _original(".", pinned={RUNS: "${log}", TASKS: "${tasks}"})\n`);
+	store("desk/read.py", readFileSync("src/desk/read.py", "utf8"));
 	store("desk/trace.py", readFileSync("src/desk/trace.py", "utf8").replace('os.environ.get("ARC_SPIKE_ROOT")', '"."'));
 	const read = (key: string, args = {}) => {
 		const a = ask(world, "step4Spike", key, args);
@@ -42,6 +43,12 @@ test("compare by repeat, preserve missing usage and distinguish a lost trace fro
 	assert.equal(read("experiment", { query: "elsewhere" }).rows.length, 0);
 	const id = result.rows[0].left.attempts[1].id;
 	assert.equal(read("recordedAttempts", { offset: 1, limit: 1 }).rows[0].id, id);
+	const selection = read("experiment", {view:"selection", scope:"recurring", basis:"P/H2",
+		columns:["P/H2","C/H2"], baseline:"P/H2", challenger:"C/H2", measures:["correct"]});
+	assert.equal(selection.totals.comparison.correct.reason, "missing slots");
+	assert.equal(selection.totals.comparison.correct.difference, null);
+	const missing = read("experiment", {...selection.members, where:{condition:"C/H2"}});
+	assert.deepEqual(missing.rows.map((r:any) => [r.id,r.repeat]), [[null,1],[null,2],[null,3]]);
 	const detail = read("observation", { id });
 	assert.equal(detail.item.record.answer, "9");
 	assert.equal(detail.trace.status, "unavailable");

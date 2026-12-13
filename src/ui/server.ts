@@ -15,7 +15,6 @@ import { fileURLToPath } from "node:url";
 import { runLocal } from "../harness/local.ts";
 import { askAsync } from "../core/ask.ts";
 import { arcView, overview } from "../core/find.ts";
-export { kindOf } from "../core/find.ts";
 import { isId } from "../core/home.ts";
 import type { Args, Json } from "../core/runners.ts";
 import { REPO_ROOT, type World } from "../core/world.ts";
@@ -77,7 +76,8 @@ export function startUi(world: World, port = 4747): Promise<string> {
 				}
 				if (url.pathname === "/api/run") {
 					try {
-						return send(res, 200, await runLocal(world, await body(req)));
+						const input = await body(req) as Record<string,unknown>;
+						return send(res, 200, await runLocal(world, input));
 					} catch (error) {
 						return send(res, 400, { error: error instanceof Error ? error.message : String(error) });
 					}

@@ -201,3 +201,17 @@ run command. The reviewer verified 146 artifact references. For a matched
 repeat, use the repeat labels. The suggested match may use a different
 repeat. The review data include both B-goal4's reader pass and the
 reviewer's disagreement about ease of use. See `data/round2/final`.
+
+## 2026-12-12 · Backend status after Round 2
+
+**The desk can investigate past model runs and manage local scripted runs. It cannot yet launch a real model evaluation.** UI work is paused. Focus on the backend.
+
+- Historical inspection and rescoring work. The desk also exposes 42 findings from the evaluation of its own implementation. Those findings do not establish which Arc authoring strategy uses the least context.
+- The local worker persists progress, handles interruption, cancellation and duplicate requests, and reconciles uncertain outcomes against a separate dispatch log. The 61-test suite passed at review. Recovery was tested with a scripted provider on two addition questions. Real provider recovery remains unverified.
+- [worker.py](../../src/runs/worker.py) accepts only the scripted provider. The offline-only brief limited implementation as well as spending. External campaign spend was zero. The proposed pilot remains unapproved.
+
+### Next backend milestone
+
+Trace one configurable case through the existing model path before building more infrastructure. Start with [smoke-arc.ts](../../src/smoke-arc.ts) for real Pi Durable execution, ~/code/arc-core/tools/arc-object/src/eval/run.ts for prior scheduling, scoring and usage capture, and ~/code/arc-projects/desk-kit/desk_kit/pi.py for the desk harness. Check compatibility before reusing code. Leave provider wiring and original archives intact.
+
+Connect a task, model, held arcs and scorer to a tracked attempt. Recover its answer, usage, asks and judgement through the desk. Exercise the same path offline with a faux model and keep actual paid dispatch separately gated. Record the first real run as unverified until it happens. Authoring rounds, key selection and context-efficiency comparisons remain open.

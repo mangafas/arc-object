@@ -1,8 +1,18 @@
 # Eval Desk · implementation briefs
 
+**Current work: [eval platform briefs](briefs/README.md).** Everything below is history.
+
 Build a place where a person or agent can recover what we tried, inspect a surprising result, challenge the explanation and run the next experiment. Start with our own evidence. The first research subject is how well arcAuthor builds the very desk doing the measuring.
 
 **First useful session** — “The old Arc spike reported 344 correct out of 360. Which tasks failed consistently? Show me an actual failure, what the model saw if we have it, and what it would take to rerun just that case.” Answer this from a clean start in the UI, CLI and an Arc conversation. A missing trace is a legitimate finding. An unsupported reconstruction is a failure.
+
+[Configure an evaluation and inspect it from an agent](configure.md)
+
+## Product research
+
+**[Minimum scope · how one selection answers many questions](minimum.md)** · [Design checks and trade-offs](research/composition.md)
+
+[Seven independent investigations and follow-up assignments](research/README.md) · [Commercial product walkthroughs](market-research.md)
 
 ## Historical slice · 12 December 2026
 

@@ -31,6 +31,7 @@ export function meaning(world: World, key: string): string {
 
 /** The first line of a key's meaning: what the H3 legend shows. */
 export function legendLine(world: World, key: string): string {
+	if (Object.hasOwn(BUILTIN_LINES, key)) return BUILTIN_LINES[key];
 	return meaning(world, key).split("\n").map((l) => l.trim()).find(Boolean) ?? "";
 }
 
@@ -133,20 +134,25 @@ export function keyInfo(world: World, key: string) {
 		key,
 		type: builtin ? "builtin" : (decl?.type ?? "unknown"),
 		backing: decl?.backing ?? null,
-		line: builtin ? BUILTIN_LINES[key] : legendLine(world, key),
+		line: legendLine(world, key),
 		unavailable: !builtin && world.sources.read(key) === undefined ? "missing source"
 			: backing && !existsSync(resolveLocation(world, backing.location)) ? "missing backing" : null,
 	};
 }
 
 export function overview(world: World) {
-	const keys = world.home.keys().filter((k) => !world.links.out(k, "variantOf").length);
-	const variants = world.home.keys().filter((k) => world.links.out(k, "variantOf").length);
+	const keys: ReturnType<typeof keyInfo>[] = [];
+	const variants = [];
+	for (const id of world.home.keys()) {
+		const [of] = world.links.out(id, "variantOf");
+		if (of) variants.push({ id, of });
+		else keys.push(keyInfo(world, id));
+	}
 	const backings = world.home.db.prepare("select arc from backings order by arc").all()
 		.map((row) => row.arc as string)
 		.map((id) => {
 			const b = world.home.backing(id)!;
-			return { id, location: b.location, resolved: resolveLocation(world, b.location), scope: b.scope ?? null, keys: keys.filter((k) => world.home.key(k)?.backing === id) };
+			return { id, location: b.location, resolved: resolveLocation(world, b.location), scope: b.scope ?? null, keys: keys.filter(k => k.backing === id).map(k => k.key) };
 		});
 	const receipts = world.receipts.db.prepare("select id, arc, key, type, status, variant, ms, at from receipts order by seq desc limit 40").all();
 	const count = (key: string) => (world.home.db.prepare("select count(*) as n from listings where key = ?").get(key)!.n as number);
@@ -161,8 +167,8 @@ export function overview(world: World) {
 			variants: variants.length,
 			backings: backings.length,
 		},
-		keys: keys.map((k) => ({ ...keyInfo(world, k), listedBy: count(k) })),
-		variants: variants.map((v) => ({ id: v, of: world.links.out(v, "variantOf")[0] })),
+		keys: keys.map(k => ({ ...k, listedBy: count(k.key) })),
+		variants,
 		backings,
 		conversations: world.home.list({ key: "asked" }).map((id) => ({ id, asks: world.links.in(id, "during").length })),
 		receipts,

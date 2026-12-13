@@ -9,7 +9,7 @@ import type { Args } from "./core/runners.ts";
 import { readHomeFile, sync, type HomeFile } from "./core/sync.ts";
 import { closeWorld, openWorld, REPO_ROOT } from "./core/world.ts";
 
-export function openDraft(args: Args, backings: HomeFile["backings"] = {}) {
+export function openDraft(args: Args, backings: HomeFile["backings"] = {}, options: { variants?: boolean } = {}) {
 	const root = mkdtempSync(join(tmpdir(), "arc-draft-"));
 	const keysDir = join(root, "keys");
 	const clean = () => rmSync(root, { recursive: true, force: true });
@@ -37,6 +37,7 @@ export function openDraft(args: Args, backings: HomeFile["backings"] = {}) {
 				if (world.home.get(id)) throw new Error(`reserved id: ${id}`);
 			}
 			const home = { ...bundle.home, backings: { ...backings, ...bundle.home.backings } };
+			world.variants = options.variants;
 			sync(world, home);
 			return { world, home, close() { closeWorld(world); clean(); } };
 		} catch (error) {

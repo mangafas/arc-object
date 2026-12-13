@@ -12,7 +12,7 @@
 }
 #desk > div { height:100%; }
 #desk [hidden] { display:none !important; }
-#desk main { overflow:auto; }
+#desk main { overflow:auto; justify-content:flex-start; }
 #desk main.workspace { overflow:hidden; }
 #desk :focus-visible { outline:2px solid var(--blue); outline-offset:-2px; }
 #desk main:focus, #desk h1:focus { outline:0; }
@@ -135,6 +135,14 @@
 	box-shadow:inset 0 0 0 2px var(--blue); outline:0;
 }
 #desk .mark.pinned { box-shadow:inset 0 0 0 2px #8142c4; }
+#desk .mark[data-integrity] { position:relative; }
+#desk .mark[data-integrity]::after { content:""; position:absolute; top:1px; right:1px; width:6px; height:6px; border-radius:50%; background:#9a6700; }
+#desk .mark[data-integrity=red]::after, #desk .mark[data-integrity=contaminated]::after { background:#c62828; }
+#desk .mark[data-integrity=contaminated] { text-decoration:line-through; }
+#desk .integrity { border-left:3px solid #9a6700; background:#fff8e6; padding:6px 10px; margin:8px 0; font-size:13px; }
+#desk .integrity[data-integrity=red], #desk .integrity[data-integrity=contaminated] { border-color:#c62828; background:#fdecea; }
+#desk .integrity ul { margin:4px 0 0; padding-left:18px; }
+#desk .legend [data-caveat] { color:#9a3412; }
 #desk .mark:focus-visible { outline:2px solid var(--ink); outline-offset:0; }
 #desk .legend { flex-wrap:wrap; font-size:11px; color:var(--mute); padding:9px 18px; border-top:1px solid var(--line); gap:6px 14px; }
 #desk .legend i { display:inline-block; height:7px; width:7px; border-radius:2px; background:var(--tone); margin-right:5px; }
@@ -171,6 +179,7 @@
 #desk .stats { display:flex; justify-content:space-between; gap:8px; padding:10px 0; flex-wrap:wrap; border-top:1px solid var(--line); }
 #desk .stats b { display:block; font:12px/1.6 var(--mono); color:var(--ink); }
 #desk .actions { margin-bottom:12px; flex-wrap:wrap; gap:6px; }
+#desk .actions select { max-width:100%; border:1px solid var(--line); background:white; color:var(--ink); font:inherit; font-size:12px; padding:6px; border-radius:6px; }
 #desk .actions button { border:1px solid var(--line); font-size:12px; }
 #desk .gap { background:#fff7e5; color:#825011; font-size:12px; padding:8px 10px; border-radius:4px; }
 #desk .bad, #desk [role=alert] { color:var(--red); }
@@ -317,3 +326,66 @@
 	#desk .catalog-scroll th button { display:grid; gap:2px; white-space:normal; width:clamp(78px,27vw,130px); }
 	#desk .catalog-scroll th button span { font-size:11px; color:var(--mute); }
 }
+
+/* Evaluation → experiment → task */
+#desk nav .path { max-width:55%; text-align:left; }
+#desk .path span { display:grid; min-width:0; }
+#desk .path :is(small,b) { overflow:hidden; text-overflow:ellipsis; }
+#desk .path small { color:var(--mute); font-size:11px; font-weight:400; }
+#desk .path b { font-weight:600; }
+#desk .task-picker {
+	min-width:0; width:auto; max-width:180px; font:12px var(--mono); color:var(--blue);
+	background:white; border:1px solid var(--line); border-radius:5px; padding:5px 6px;
+}
+#desk .library .evaluation { border-top:1px solid var(--line); }
+#desk .evaluation summary {
+	display:flex; align-items:center; gap:8px; list-style:none; font-size:13px; padding:12px 0;
+}
+#desk .evaluation summary::-webkit-details-marker { display:none; }
+#desk .evaluation summary svg { color:var(--mute); }
+#desk .evaluation:not([open]) > summary svg, #desk .evaluation details:not([open]) > summary svg { transform:rotate(-90deg); }
+#desk .evaluation summary small { color:var(--mute); font-size:12px; font-weight:450; white-space:nowrap; }
+#desk .evaluation > summary span { flex:1; }
+#desk .evaluation > summary b { display:block; color:var(--mute); font-weight:550; font-size:12px; }
+#desk .evaluation > summary strong { display:block; font-weight:600; font-size:16px; margin-top:2px; letter-spacing:-.015em; }
+#desk .evaluation > div { border-left:1px solid var(--line); margin-left:8px; padding-left:20px; }
+#desk .library .experiment { padding:0 0 12px; }
+#desk .library .experiment:not([open]) { padding:0; }
+#desk .experiment > summary { font-size:14px; }
+#desk .experiment > summary b { font-weight:600; }
+#desk .experiment > summary small { margin-left:auto; }
+#desk .experiment[open] > summary small { display:none; }
+#desk .experiment > :not(summary) { margin-left:24px; }
+#desk .experiment .catalog-heading { margin-top:-6px; }
+#desk .experiment .task-list { margin-top:8px; border:0; }
+#desk .task-list summary { color:var(--blue); font-size:12px; padding:5px 0; }
+#desk .task-list button {
+	display:grid; grid-template-columns:minmax(120px,18%) 1fr 84px; gap:10px; width:100%;
+	padding:8px 6px; font-weight:400; font-size:12px; color:var(--ink); border-top:1px solid var(--line); border-radius:0;
+}
+#desk .task-list code { color:var(--blue); }
+#desk .task-list button small { text-align:right; font-size:11px; color:var(--mute); }
+#desk .task-list button small.loss { color:var(--red); }
+@media (max-width:760px) {
+	#desk nav:has(.task-picker) .brand span, #desk nav:has(.task-picker) .primary span { display:none; }
+	#desk nav .path { flex:1; max-width:none; }
+	#desk .path small { display:none; }
+	#desk .path span::before { content:attr(data-evaluation); font-size:11px; color:var(--mute); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+	#desk nav:has(.task-picker) .spacer { display:none; }
+	#desk .task-picker { max-width:24vw; font-size:11px; }
+	#desk .evaluation > summary { flex-wrap:wrap; align-items:flex-start; }
+	#desk .evaluation > summary span { flex-basis:calc(100% - 26px); }
+	#desk .evaluation > summary strong { font-size:14px; }
+	#desk .evaluation > summary small { margin-left:24px; }
+	#desk .evaluation > div { padding-left:9px; }
+	#desk .experiment > :not(summary) { margin-left:0; }
+	#desk .experiment .catalog-heading { margin-top:0; }
+	#desk .task-list button { grid-template-columns:1fr auto; gap:4px; }
+	#desk .task-list button span { grid-area:2 / 1 / 3 / -1; }
+}
+#desk [data-assessments] { font-size:13px; overflow-wrap:anywhere; }
+#desk [data-judgement] { border-top:1px solid var(--line); margin:8px 0; padding:10px 0; line-height:1.6; }
+#desk [data-review], #desk [data-review] label { display:grid; gap:6px; min-width:0; }
+#desk [data-review] { gap:10px; margin:12px 0; }
+#desk [data-review] :is(input,textarea,select), #desk [data-judge] { color:var(--ink); font:inherit; padding:6px; border:1px solid var(--line); border-radius:5px; background:white; min-width:0; }
+#desk [data-judge] { max-width:160px; }

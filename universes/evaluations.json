@@ -1,0 +1,12 @@
+{
+  "arc-access": {
+    "title": "Arc access",
+    "goal": "How does the way a model accesses Arc affect accuracy, time and cost?",
+    "experiments": ["step4Spike"]
+  },
+  "desk-usability": {
+    "title": "Eval Desk usability",
+    "goal": "Can a new reader interpret the results, investigate a miss and return to a run?",
+    "experiments": ["studyOriginal", "studyDesk", "studyRetest"]
+  }
+}

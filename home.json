@@ -1,5 +1,6 @@
 {
   "backings": {
+    "evaluationDefinitions": { "location": "universes/evaluations" },
     "localSubjects": { "location": "universes/local" },
     "studySubjects": { "location": "universes/study" },
     "step4Subjects": { "location": "universes/step4" },
@@ -12,6 +13,14 @@
     "arc-core": { "location": "~/code/arc-core" }
   },
   "keys": {
+    "evaluationRun": { "type": "code", "backing": "evaluationDefinitions" },
+    "evaluation": { "type": "code", "backing": "evaluationDefinitions" },
+    "score": { "type": "code", "backing": "evaluationDefinitions" },
+    "questions": { "type": "code", "backing": "evaluationDefinitions" },
+    "judgement": { "type": "code", "backing": "deskSources" },
+    "rubric": { "type": "agent", "backing": "deskSources" },
+    "spikeScore": { "type": "code", "backing": "deskSources" },
+    "scriptScore": { "type": "code", "backing": "evaluationDefinitions" },
     "localRun": { "type": "code", "backing": "deskSources" },
     "spikeGuide": { "type": "markdown", "backing": "step4Subjects" },
     "experiment": { "type": "code", "backing": "deskSources" },
@@ -30,9 +39,10 @@
     "fetchContext": { "type": "agent", "backing": "arc-core" }
   },
   "populations": {
-    "local": { "backing": "localSubjects", "ids": "*.md", "keys": ["localRun"] },
-    "studies": { "backing": "studySubjects", "ids": "*.json", "keys": ["experiment", "observation"] },
-    "step4": { "backing": "step4Subjects", "ids": "*.md", "keys": ["spikeGuide", "experiment", "observation", "recordedAttempts"] },
+    "evaluations": { "backing": "evaluationDefinitions", "ids": "*.json", "keys": ["evaluation", "questions", "score", "evaluationRun", "experiment", "observation", "judgement", "rubric"] },
+    "local": { "backing": "localSubjects", "ids": "*.md", "keys": ["localRun", "scriptScore"] },
+    "studies": { "backing": "studySubjects", "ids": "*.json", "keys": ["experiment", "observation", "judgement", "rubric"] },
+    "step4": { "backing": "step4Subjects", "ids": "*.md", "keys": ["spikeGuide", "experiment", "observation", "recordedAttempts", "judgement", "spikeScore", "rubric"] },
     "repo": { "backing": "repoSubjects", "ids": "*.md", "keys": ["repoGuide", "syncLogic", "askLogic", "runnerLogic"] },
     "authors": { "backing": "authors", "ids": "*.md", "keys": ["authoring", "draftUniverse"] },
     "sessions": { "backing": "ctx", "ids": "select id from sessions where deleted_at_ms is null", "keys": ["events", "provider", "spread"] },

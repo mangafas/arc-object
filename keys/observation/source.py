@@ -1,20 +1,30 @@
 import runpy
 
 
-def observation(id, arc=None, **extra):
+def observation(id, arc=None, snapshot=None, columns=None, judge="default", **extra):
     if extra or not isinstance(id, str):
         raise ValueError("expected a single attempt id")
-    reader = "desk/trace.py" if arc == "step4Spike" else "desk/read.py"
-    api = runpy.run_path(reader)
+    analysis = runpy.run_path("desk/read.py")
+    api = runpy.run_path("desk/trace.py") if arc == "step4Spike" else analysis
     meta, conditions, tasks, items = api["read"](arc)
     if meta["status"] != "ok":
         return meta
+    analysis["assess"](meta, items, judge)
+    if snapshot is not None and meta["snapshot"] != snapshot:
+        return dict(status="stale", arc=arc, snapshot=meta["snapshot"])
     item = next((x for x in items if x["id"] == id), None)
     if item is None:
         raise ValueError("unknown attempt in this snapshot")
     record = item["record"]
     task = tasks[record["task"]]
     result = dict(meta, item=item, question=task["prompt"], condition=conditions[record["condition"]])
+    if columns is None:
+        columns = list(conditions)
+    if not isinstance(columns, list) or any(c not in conditions for c in columns):
+        raise ValueError("Unknown comparison condition")
+    result["input"] = analysis["summary"]([item], False)["input"]
+    if meta["kind"] != "study":
+        result.update(analysis["peers"](task["slots"], record, columns))
     if meta["kind"] != "historical":
         gap = record.get("gap") or ("No supporting evidence recorded." if not record.get("evidence") else "")
         return dict(result, trace=dict(status="unavailable" if gap else "ok", gap=gap))

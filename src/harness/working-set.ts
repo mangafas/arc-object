@@ -14,56 +14,41 @@
  * active transcript.
  */
 import { defineDoc } from "@earendil-works/pi-durable";
-import { keyInfo } from "../core/find.ts";
+import { legendLine } from "../core/find.ts";
+import { BUILTIN_KEYS } from "../core/home.ts";
 import type { World } from "../core/world.ts";
 
 export const HANDLE_FORMS = ["H1", "H2", "H3"] as const;
 export type HandleForm = (typeof HANDLE_FORMS)[number];
 
-export type ForkMode = "initial" | "current" | "asOf";
+/** Forks inherit the working set at the fork point. */
+export const WorkingSet = defineDoc<{ ids: string[] }>({
+	kind: "arc.working-set",
+	version: 1,
+	scope: "conversation",
+	initial: () => ({ ids: [] }),
+	checkpointWhen: () => false,
+	history: "rewindable",
+	fork: "asOf",
+});
 
-/** The working set document. Rewindable, so a fork can start with the set as it was at the fork point. */
-export function defineWorkingSet(fork: ForkMode = "asOf") {
-	return defineDoc<{ ids: string[] }>({
-		kind: "arc.working-set",
-		version: 1,
-		scope: "conversation",
-		initial: () => ({ ids: [] }),
-		checkpointWhen: () => false,
-		history: "rewindable",
-		fork,
-	});
-}
-
-export type WorkingSetDoc = ReturnType<typeof defineWorkingSet>;
-export const WorkingSet = defineWorkingSet();
-
-function line(world: World, key: string): string {
-	const info = keyInfo(world, key);
-	return `- ${key} (${info.type}): ${info.line}`;
-}
-
-/** Arc lines and, for H3, legend lines for the keys they list that aren't in `explained`. */
-export function renderArcs(world: World, ids: readonly string[], form: HandleForm, explained: ReadonlySet<string> = new Set()): { arcs: string; legend: string } {
-	const arcs = ids.map((id) => world.home.get(id) ?? { id, keys: [] });
-	if (form === "H1") return { arcs: arcs.map((a) => a.id).join("\n"), legend: "" };
-	const arcLines = arcs.map((a) => `${a.id}: ${a.keys.join(" ") || "(no keys)"}`).join("\n");
-	if (form === "H2") return { arcs: arcLines, legend: "" };
-	const keys = [...new Set(arcs.flatMap((a) => a.keys))].filter((k) => !explained.has(k));
-	return { arcs: arcLines, legend: keys.map((k) => line(world, k)).join("\n") };
-}
-
-/** The whole section. */
-export function renderWorkingSet(world: World, ids: readonly string[], form: HandleForm): string {
+/** Render the full set or just the additions, explaining each key once. */
+export function renderWorkingSet(world: World, ids: readonly string[], form: HandleForm, before: readonly string[] = []): string {
 	if (!ids.length) return "(nothing held)";
-	const { arcs, legend } = renderArcs(world, ids, form);
-	return legend ? `${arcs}\n\nkeys:\n${legend}` : arcs;
-}
+	if (form === "H1") return ids.join("\n");
+	const arcs = ids.map(id => world.home.get(id) ?? { id, keys: [] });
+	const lines = arcs.map(a => `${a.id}: ${a.keys.join(" ") || "(no keys)"}`).join("\n");
+	if (form === "H2") return lines;
 
-/** What `arc_hold` returns for newly held arcs: their lines, and legend lines for keys not yet explained. */
-export function renderHeld(world: World, added: readonly string[], before: readonly string[], form: HandleForm): string {
-	if (!added.length) return "";
-	const explained = new Set(before.flatMap((id) => world.home.get(id)?.keys ?? []));
-	const { arcs, legend } = renderArcs(world, added, form, explained);
-	return legend ? `${arcs}\n\nkeys:\n${legend}` : arcs;
+	const keys = new Set(arcs.flatMap(a => a.keys));
+	for (const id of before) {
+		if (!keys.size) break;
+		for (const key of world.home.get(id)?.keys ?? []) keys.delete(key);
+	}
+	if (!keys.size) return lines;
+	const legend = [...keys].map(key => {
+		const type = BUILTIN_KEYS.includes(key) ? "builtin" : world.home.key(key)?.type ?? "unknown";
+		return `- ${key} (${type}): ${legendLine(world, key)}`;
+	});
+	return `${lines}\n\nkeys:\n${legend.join("\n")}`;
 }

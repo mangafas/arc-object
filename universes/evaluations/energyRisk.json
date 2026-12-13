@@ -1,0 +1,25 @@
+{
+  "goal": "Recover full-book risk from a synthetic portfolio, including FX and settlement effects.",
+  "subject": "energy-portfolio",
+  "snapshot": {
+    "data/positions-v1.json": "1926bc7afb4c549d7e522366e30d8454db7b5191a8c33a9c434ded058f38f753",
+    "quant/book.py": "b7c045d5fad5b64fc74b2096c43c05379d3d63519064d332a12f6615862ff551"
+  },
+  "scoring": "One point per correct field. USD amounts must match to the nearest cent. The complete breach map counts as one field. Full credit requires all fields.",
+  "questions": {
+    "jointShock": {
+      "prompt": "Use all 24 positions including FX. With energy down 7%, EURUSD up 3% and volatility up 2 percentage points, report total USD stress P&L, worst position ID and its signed contribution. Which traders breach snapshot full-book gross delta limits and by how much? For the worst position report both current settlement MTM and energy dollar delta.",
+      "format": "Return a JSON object. Use signed USD numbers for stressPnl, contribution, mtm and energyDelta, a string for worstId, and an object mapping exact trader names to positive USD excess amounts for breaches. Use null for unknown fields or the entire answer to abstain."
+    }
+  },
+  "references": {
+    "jointShock": {
+      "stressPnl": -839134.39,
+      "worstId": "EN-005",
+      "contribution": -599437.85,
+      "breaches": { "Oliver Reed": 4855800, "Sofia Laurent": 3860800 },
+      "mtm": 467500,
+      "energyDelta": 8508500
+    }
+  }
+}

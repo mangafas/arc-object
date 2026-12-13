@@ -27,14 +27,14 @@ try {
 		return { value: JSON.parse(r.stdout), receipt: JSON.parse(r.stderr) };
 	};
 	const key = cli("home", "find", { query: "Eval Desk" }).value.find((k: any) => k.match === "meaning").id;
-	const [arc] = cli("home", "find", { key }).value;
+	const [arc] = cli("home", "find", { key:"spikeGuide" }).value;
 	const report = cli(arc, key, { scope: "recurring" });
 	const id = report.value.rows[0].left.attempts[0].id;
 	const evidence = cli(arc, "observation", { id });
 	const code = `
 		const find = async args => (await tools.arc_ask({ arc: "home", key: "find", args })).value;
 		const key = (await find({query:"Eval Desk"})).find(k => k.match === "meaning").id;
-		const [arc] = await find({key});
+		const [arc] = await find({key:"spikeGuide"});
 		const {value:r, receipt:summary} = await tools.arc_ask({arc,key,args:{scope:"recurring"}});
 		const id = r.rows[0].left.attempts[0].id;
 		const {value:d, receipt:detail} = await tools.arc_ask({arc,key:"observation",args:{id}});

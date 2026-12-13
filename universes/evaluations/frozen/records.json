@@ -1,8 +1,0 @@
-{
-  "energyRisk": {
-    "records": "../../evidence/energyRisk",
-    "standalone": {"energy-jointshock-h3": {"file": "energy-jointShock.json", "handleForm": "H3"}}
-  },
-  "energyTransfer": {"records": "../../evidence/energyTransfer", "prefix":"transfer-1", "conditions":["broad","selective"], "repeats":2},
-  "energyTransfer2": {"records": "../../evidence/energyTransfer2", "prefix":"transfer-2", "conditions":["selective","revised"], "repeats":2}
-}

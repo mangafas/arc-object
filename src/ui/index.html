@@ -107,14 +107,14 @@ section.view, .keyrow > * { min-width: 0; }
 	section.view { padding: 16px; }
 }
 </style>
-<link rel="stylesheet" href="/desk.css">
+<!-- plugin styles -->
 </head>
 <body>
-<div id="desk" hidden></div>
+<div id="pages"></div>
 <div id="browser">
 <header>
 	<h1><a href="#/">arc-object</a></h1>
-	<a href="#/desk" id="desk-link" hidden>Eval Desk</a>
+	<span id="page-links"></span>
 	<span class="crumb" id="crumb"></span>
 	<input id="search" aria-label="Find arcs by id or meaning" placeholder="find: an id, or words about what you want (asks home → find)" autocomplete="off">
 	<div id="results"></div>
@@ -134,9 +134,7 @@ section.view, .keyrow > * { min-width: 0; }
 	<section class="view"><div id="find-output"></div><div id="view"></div></section>
 </main>
 </div>
-<script src="/views.js"></script>
-<script src="/workspace.js"></script>
-<script src="/desk.js"></script>
+<!-- plugin scripts -->
 
 <script>
 const $ = (s, el = document) => el.querySelector(s);
@@ -152,9 +150,6 @@ let overviewData = null;
 const postAsk = (request) => api("/api/ask", {
 	method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(request)
 });
-const postRun = (input) => api("/api/run", {
-	method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(input)
-});
 const homeFind = (args) => ({ arc: "home", key: "find", args });
 
 const shellQuote = (s) => "'" + s.replaceAll("'", "'\\''") + "'";
@@ -166,12 +161,8 @@ function copies(cli, arcCode) {
 	return `<details class="requests"><summary>CLI and Arc requests</summary>${row("CLI", cli)}${row("Arc", arcCode)}</details>`;
 }
 
-function runCopy(input) {
-	return copies(cliEnv() + "bin/arc run " + shellQuote(JSON.stringify(input)), "await tools.arc_run(" + JSON.stringify({input}) + ")");
-}
-
 function requestCopy({ arc, key, args = {}, source }) {
-	let cli = cliEnv() + "bin/arc ask " + [arc, key, JSON.stringify(args)].map(shellQuote).join(" ");
+	let cli = cliEnv() + (overviewData?.command ?? "bin/arc") + " ask " + [arc, key, JSON.stringify(args)].map(shellQuote).join(" ");
 	if (source !== undefined) cli = "printf '%s' " + shellQuote(source) + " | " + cli + " --source -";
 	const arcCode = "await tools.arc_ask(" + JSON.stringify({ arc, key, args, source }) + ")";
 	return copies(cli, arcCode);
@@ -419,18 +410,23 @@ let navigation = 0;
 async function route() {
 	const current = ++navigation;
 	$("#find-output").replaceChildren();
-	const refresh = !overviewData || !$("#desk").hidden;
-	$("#desk").replaceChildren();
+	const refresh = !overviewData || $("#browser").hidden;
+	for (const el of $("#pages").children) { el.replaceChildren(); el.hidden = true; }
 	if (refresh) await side();
 	if (current !== navigation) return;
-	const available = overviewData.keys.some(k => k.key === "experiment" && k.type === "code" && k.listedBy);
-	$("#desk-link").hidden = !available;
-	const selection = deskSelection(location.hash);
-	const desk = available && selection !== null;
-	$("#browser").hidden = desk;
-	$("#desk").hidden = !desk;
-	document.title = desk ? "Eval Desk · Arc" : "arc-object";
-	if (desk) return showDesk($("#desk"), history.state?.desk ?? selection);
+	// A layer above core registers whole-page views with `(window.arcPages ??= []).push({id, label, href, title, available(overview), match(hash), show(el, state)})`.
+	const pages = (window.arcPages ?? []).filter((p) => p.available(overviewData));
+	$("#page-links").innerHTML = pages.map((p) => `<a href="${esc(p.href)}">${esc(p.label)}</a>`).join(" ");
+	let page = null, state = null;
+	for (const p of pages) if ((state = p.match(location.hash)) != null) { page = p; break; }
+	$("#browser").hidden = !!page;
+	document.title = page ? page.title : "arc-object";
+	if (page) {
+		let el = document.getElementById(page.id);
+		if (!el) $("#pages").append(Object.assign(el = document.createElement("div"), { id: page.id }));
+		el.hidden = false;
+		return page.show(el, state);
+	}
 	const m = location.hash.match(/^#\/arc\/(.+)$/);
 	if (m) await arcPage(decodeURIComponent(m[1]));
 	else landing();

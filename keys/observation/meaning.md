@@ -1,6 +1,0 @@
-Open one recorded attempt or study finding by {id,snapshot} from experiment. Omit snapshot for a live read. Stale returns no answer. Includes evidence, score or verdict and gaps.
-Use arc, snapshot and item.id to identify this observation. Compare only within the same snapshot. item.record.status distinguishes a match, wrong answer, explicit abstention, error or unfinished slot. Check the status and gap even when answer or expected is absent. Durations use milliseconds and token fields count tokens. Missing usage stays unknown.
-Historical trace.status is independent of the run log. Pi entries are harness records. Only reviewed P/adapt deliveries and final text are shown. Up to 30 historical asks are shown with sequence numbers. The inspection receipt is separate. No execution.
-Input is the same token sum used in experiment. Counterparts list the same repeat in each other condition, even for misses. Success names a matching condition, repeat and id for a miss, preferring the same repeat, then column order. Optional columns restricts and orders the search. Neither action changes the selected attempt.
-
-Use the same judge as experiment to inspect its selected verdict. Ask judgement with {id} for every assessment, including its evidence and source.

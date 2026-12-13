@@ -10,7 +10,7 @@ import { CodemodeSandbox } from "@earendil-works/pi-codemode";
 import { type AgentChange, type Conversation, type Extension, createRegistry, defineExtension, Harness, type HarnessOptions, section, type Storage } from "@earendil-works/pi-durable";
 import { createCodemodeExtension } from "@earendil-works/pi-durable/codemode";
 import type { World } from "../core/world.ts";
-import { conversationCreated, createArcExtension, type Evaluate } from "./extension.ts";
+import { conversationCreated, createArcExtension, type Run } from "./extension.ts";
 import { Jobs } from "./jobs.ts";
 import { type HandleForm, WorkingSet } from "./working-set.ts";
 
@@ -24,8 +24,8 @@ const GUIDE = [
 const CODEMODE_GUIDE = "Use the codemode tool: write one script that calls the arc tools, computes what you need, and returns only what you need to read.";
 
 export interface OpenOptions {
-	/** Explicit evaluator capability. Never passed to answering sessions. */
-	evaluate?: Evaluate;
+	/** What `arc_run` runs, if anything. Supplied by a layer above core; never by answering sessions. */
+	run?: Run;
 	observer?: Extension;
 	world: World;
 	storage: Storage;
@@ -50,12 +50,12 @@ export interface Opened {
 const context = BACKGROUND_CONTEXT;
 
 export async function openArc(options: OpenOptions): Promise<Opened> {
-	const { world, handleForm, evaluate, codemode = true } = options;
+	const { world, handleForm, run, codemode = true } = options;
 	const registry = createRegistry();
 	const jobs = new Jobs();
 	const guide = codemode ? `${GUIDE}\n${CODEMODE_GUIDE}` : GUIDE;
 	registry.install(defineExtension({ name: "arc-guide", sections: [section("arcs", () => guide)] }));
-	registry.install(createArcExtension({ world, handleForm, evaluate, jobs }));
+	registry.install(createArcExtension({ world, handleForm, run, jobs }));
 	const sandbox = codemode ? new CodemodeSandbox({ memoryLimitBytes: 256 * 1024 * 1024 }) : undefined;
 	if (sandbox) registry.install(createCodemodeExtension({ sandbox, models: false }));
 	if (options.observer) registry.install(options.observer);

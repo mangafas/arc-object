@@ -27,8 +27,8 @@ only when a concrete case shows why composition falls short.
 A feature is done when it passes both, and the hand-off says how:
 
 1. **Three surfaces.** It exists as code in the backend (`src/core/` or its
-   own `src/<area>/`, like `src/evaluation/`), it shows in every UI that
-   covers its domain (`src/ui/`, the desk), and it is a key on an arc
+   own `src/<area>/`), it shows in every UI that covers its domain
+   (`src/ui/`), and it is a key on an arc
    (`keys/` + `home.json`) so an agent can `ask` it. The UI and the key both
    call the same backend code. If a surface truly doesn't fit, name it and
    say why.
@@ -89,6 +89,22 @@ data/         the home, links, receipts, variants (ignored)
 bin/arc       CLI: sync, ask, get, ui (a local page over the home)
 src/ui/       the page and its small server
 ```
+
+## Layers above core
+
+Core knows nothing about what is built on it. A layer lives in its own
+repository, depends on this one as the `arc-object` package, and reaches core
+only through what core exports:
+
+- its own `keys/` and `home.json`, synced next to core's
+- `openArc({ run })`: the layer decides what `arc_run` runs, if anything
+- `main(argv, { open, sync, ui })` from `src/cli.ts`, to wrap the CLI
+- `startUi(world, port, plugin)`: its scripts, styles and POST routes, and
+  a page registered on `window.arcPages`
+
+The eval desk (evaluations, attempts, judgements, experiments, the desk page)
+is one: `~/code/eval-desk`. Nothing under `src/` here imports from a layer;
+keep it that way.
 
 Tests: `npm test` (faux provider, no network). One real run:
 `node src/smoke-arc.ts <session-id> <session-id>`. Node ≥ 22.19; `.ts` runs

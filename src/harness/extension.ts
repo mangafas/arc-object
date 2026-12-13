@@ -2,7 +2,8 @@
  * The arc extension on Pi Durable: the context object.
  *
  *  - a `working_set` section, rendered by delta (see working-set.ts)
- *  - arc_hold, arc_drop, arc_ask, arc_wait, plus arc_run in a local desk or enabled evaluator.
+ *  - arc_hold, arc_drop, arc_ask, arc_wait, plus arc_run when the opener supplies one
+ *    (a layer above core, such as eval-desk, defines what it runs).
  *    There is no find tool: finding is `arc_ask` on the `home` arc.
  *  - conversation = session: every conversation is an arc, its id the
  *    conversation's provider session id. Every ask in it leaves a receipt
@@ -18,16 +19,19 @@ import { type Answer, ask, isBackground, render } from "../core/ask.ts";
 import { legendLine } from "../core/find.ts";
 import type { Args } from "../core/runners.ts";
 import { declare, type World } from "../core/world.ts";
-import { localEnabled, runLocal } from "./local.ts";
 import type { Job, Jobs } from "./jobs.ts";
 import { type HandleForm, renderWorkingSet, WorkingSet } from "./working-set.ts";
 
 const SECTION = "working_set";
 
-export type Evaluate = (input: Record<string, unknown>) => Promise<{ id: string; arc: string; state: string }>;
+/** A command `arc_run` passes to. Core defines none; the layer that opens the harness may. */
+export interface Run {
+	description: string;
+	execute(input: Record<string, unknown>): Promise<{ id: string; arc: string; state: string }>;
+}
 
 interface ArcExtensionOptions {
-	evaluate?: Evaluate;
+	run?: Run;
 	world: World;
 	/** Default H3. */
 	handleForm?: HandleForm;
@@ -152,18 +156,14 @@ export function createArcExtension(options: ArcExtensionOptions): Extension {
 		},
 	});
 
-	const run = defineTool({
+	const run = options.run && defineTool({
 		name: "arc_run",
-		description: options.evaluate
-			? "Run one authorized evaluation slot. Ask evaluationRun first. Pass an approved schedule input unchanged, or follow the returned command for a single run. May use a real provider."
-			: "Only when asked, evaluate offline under a grant, resume, cancel, review or rescore. See judgement and localRun markdown for the input contract.",
+		description: options.run.description,
 		parameters: obj({ input: map(unknown()) }),
 		structuredOutputSchema: obj({ id: str(), arc: str(), state: str(), result: unknown() }),
 		replay: "unsafe",
 		execute: async ({ input }) => {
-			const result = options.evaluate && input.action === "evaluate"
-				? await options.evaluate(input)
-				: await runLocal(world, input);
+			const result = await options.run!.execute(input);
 			const { id, arc, state } = result;
 			return { output: text(JSON.stringify(result)), structuredOutput: { id, arc, state, result } };
 		},
@@ -187,7 +187,7 @@ export function createArcExtension(options: ArcExtensionOptions): Extension {
 
 	return defineExtension({
 		name: "arc",
-		tools: [hold, drop, askTool, wait, ...(options.evaluate || localEnabled(world) ? [run] : [])] as ToolRegistration[],
+		tools: [hold, drop, askTool, wait, ...(run ? [run] : [])] as ToolRegistration[],
 		sections: [
 			section(SECTION, async (input, context) => {
 				// Delta: while the section is in the active transcript, keep it as it is.
